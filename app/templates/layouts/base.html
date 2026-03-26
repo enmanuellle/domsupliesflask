@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ config.get('APP_NAME', 'DomSupplies') }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { colors: { primary: '#3b82f6', secondary: '#8b5cf6' } } }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Prompt:wght@300&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .nav-top { @apply text-white bg-purple-500 dark:bg-gray-800 border-b border-gray-100; }
+        body { font-family: 'Prompt', sans-serif; }
+        .titulo-encabezado { font-family: 'Russo One', sans-serif; }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="font-sans antialiased bg-gray-100 dark:bg-gray-900">
+    <!-- Top Nav -->
+    <nav class="text-white bg-purple-500 dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
+        <div class="w-full mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="{{ url_for('dashboard.index') }}" class="text-2xl font-bold" style="font-family:'Russo One'">
+                        DomSupplies
+                    </a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm">{{ current_user.name }}</span>
+                    <a href="{{ url_for('auth.logout') }}" class="text-sm hover:text-gray-200">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="min-h-screen flex">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 min-h-screen overflow-y-auto transition-all duration-300 -ml-64 md:ml-0 fixed md:sticky top-0 z-40 h-screen">
+            <div class="py-5 px-3">
+                <!-- User info -->
+                <div class="flex flex-col items-center mb-6 border-b border-gray-200 dark:border-gray-700 pb-4">
+                    <div class="h-16 w-16 rounded-full bg-purple-500 flex items-center justify-center text-white text-2xl font-bold mb-2">
+                        {{ current_user.name[0] | upper }}
+                    </div>
+                    <div class="text-sm font-bold text-gray-900 dark:text-white">{{ current_user.name }}</div>
+                    <div class="text-xs text-gray-500 dark:text-gray-400">{{ current_user.email }}</div>
+                    <div class="flex space-x-3 mt-2">
+                        <button onclick="toggleDarkMode()" class="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">
+                            <i class="fa-solid fa-moon dark:hidden"></i>
+                            <i class="fa-solid fa-sun hidden dark:inline"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Menu -->
+                <ul class="space-y-1">
+                    {% if can('dashboard.index') %}
+                    <li><a href="{{ url_for('dashboard.index') }}" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                        <i class="fa-solid fa-gauge w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                        <span class="ml-3">Dashboard</span>
+                    </a></li>
+                    {% endif %}
+
+                    {% if can('users.index') %}
+                    <li><a href="{{ url_for('users.index') }}" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                        <i class="fa-solid fa-users w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                        <span class="ml-3">Usuarios</span>
+                    </a></li>
+                    {% endif %}
+
+                    {% if can('role.index') %}
+                    <li><a href="{{ url_for('roles.index') }}" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                        <i class="fa-solid fa-unlock-keyhole w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                        <span class="ml-3">Roles</span>
+                    </a></li>
+                    {% endif %}
+
+                    {% if can('clients.index') %}
+                    <li><a href="{{ url_for('clients.index') }}" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                        <i class="fa-solid fa-users-line w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                        <span class="ml-3">Clientes</span>
+                    </a></li>
+                    {% endif %}
+
+                    {% if can('suppliers.index') %}
+                    <li><a href="{{ url_for('suppliers.index') }}" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                        <i class="fa-solid fa-people-carry-box w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                        <span class="ml-3">Proveedores</span>
+                    </a></li>
+                    {% endif %}
+
+                    {% if can('warehouses.index') %}
+                    <li><a href="{{ url_for('warehouses.index') }}" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                        <i class="fa-solid fa-warehouse w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                        <span class="ml-3">Almacenes</span>
+                    </a></li>
+                    {% endif %}
+
+                    {% if can('inventory.index') %}
+                    <li>
+                        <button onclick="toggleSubmenu('inventory-menu')" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700 w-full">
+                            <i class="fa-solid fa-cubes w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                            <span class="flex-1 ml-3 text-left">Inventario</span>
+                            <i class="fa-solid fa-chevron-down text-xs"></i>
+                        </button>
+                        <ul id="inventory-menu" class="hidden space-y-1 pl-8 mt-1">
+                            <li><a href="{{ url_for('inventory.index') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-chart-pie mr-2"></i> Resumen
+                            </a></li>
+                            <li><a href="{{ url_for('inventory.products') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-boxes-stacked mr-2"></i> Por Producto
+                            </a></li>
+                            <li><a href="{{ url_for('inventory.movements') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-arrows-rotate mr-2"></i> Movimientos
+                            </a></li>
+                        </ul>
+                    </li>
+                    {% endif %}
+
+                    {% if can('items.index') %}
+                    <li>
+                        <button onclick="toggleSubmenu('items-menu')" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700 w-full">
+                            <i class="fa-solid fa-box-open w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                            <span class="flex-1 ml-3 text-left">Productos</span>
+                            <i class="fa-solid fa-chevron-down text-xs"></i>
+                        </button>
+                        <ul id="items-menu" class="hidden space-y-1 pl-8 mt-1">
+                            <li><a href="{{ url_for('items.index') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-boxes-stacked mr-2"></i> Products
+                            </a></li>
+                            {% if can('categories.index') %}
+                            <li><a href="{{ url_for('categories.index') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-diagram-project mr-2"></i> Categorías
+                            </a></li>
+                            {% endif %}
+                            {% if can('brands.index') %}
+                            <li><a href="{{ url_for('brands.index') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-certificate mr-2"></i> Marcas
+                            </a></li>
+                            {% endif %}
+                            {% if can('models.index') %}
+                            <li><a href="{{ url_for('model_items.index') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-tags mr-2"></i> Modelos
+                            </a></li>
+                            {% endif %}
+                            {% if can('colors.index') %}
+                            <li><a href="{{ url_for('colors.index') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-swatchbook mr-2"></i> Colores
+                            </a></li>
+                            {% endif %}
+                            {% if can('unittypes.index') %}
+                            <li><a href="{{ url_for('unit_types.index') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-clipboard-list mr-2"></i> Tipo de Unidad
+                            </a></li>
+                            {% endif %}
+                        </ul>
+                    </li>
+                    {% endif %}
+
+                    {% if can('transfers.index') %}
+                    <li>
+                        <button onclick="toggleSubmenu('transfers-menu')" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700 w-full">
+                            <i class="fa-solid fa-arrow-right-arrow-left w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                            <span class="flex-1 ml-3 text-left">Transferencias</span>
+                            <i class="fa-solid fa-chevron-down text-xs"></i>
+                        </button>
+                        <ul id="transfers-menu" class="hidden space-y-1 pl-8 mt-1">
+                            <li><a href="{{ url_for('transfers.index') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-list mr-2"></i> Todas
+                            </a></li>
+                            <li><a href="{{ url_for('transfers.statuses') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-tags mr-2"></i> Config. Status
+                            </a></li>
+                        </ul>
+                    </li>
+                    {% endif %}
+
+                    {% if can('buys.index') %}
+                    <li>
+                        <button onclick="toggleSubmenu('buys-menu')" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700 w-full">
+                            <i class="fa-solid fa-box w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                            <span class="flex-1 ml-3 text-left">Compras</span>
+                            <i class="fa-solid fa-chevron-down text-xs"></i>
+                        </button>
+                        <ul id="buys-menu" class="hidden space-y-1 pl-8 mt-1">
+                            <li><a href="{{ url_for('buys.index') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-cart-shopping mr-2"></i> Registrar Compras
+                            </a></li>
+                            {% if can('buys.productstobuy') %}
+                            <li><a href="{{ url_for('buys.productstobuy') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-cart-flatbed mr-2"></i> Productos a comprar
+                            </a></li>
+                            {% endif %}
+                        </ul>
+                    </li>
+                    {% endif %}
+
+                    {% if can('guides.index') %}
+                    <li><a href="{{ url_for('guides.index') }}" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                        <i class="fa-solid fa-book w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                        <span class="ml-3">Guías</span>
+                    </a></li>
+                    {% endif %}
+
+                    {% if can('notedelivery.index') %}
+                    <li><a href="{{ url_for('note_delivery.index') }}" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                        <i class="fa-solid fa-file-invoice w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                        <span class="ml-3">Facturas</span>
+                    </a></li>
+                    {% endif %}
+
+                    {% if can('notereturn.index') %}
+                    <li><a href="{{ url_for('note_return.index') }}" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                        <i class="fa-solid fa-arrow-rotate-left w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                        <span class="ml-3">Notas de Devolución</span>
+                    </a></li>
+                    {% endif %}
+
+                    {% if can('lossinvoice.index') %}
+                    <li>
+                        <button onclick="toggleSubmenu('loss-menu')" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700 w-full">
+                            <i class="fa-solid fa-box-archive w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                            <span class="flex-1 ml-3 text-left">Perdidas</span>
+                            <i class="fa-solid fa-chevron-down text-xs"></i>
+                        </button>
+                        <ul id="loss-menu" class="hidden space-y-1 pl-8 mt-1">
+                            <li><a href="{{ url_for('loss_invoice.index') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-box-archive mr-2"></i> Registrar Perdida
+                            </a></li>
+                            <li><a href="{{ url_for('loss_invoice.reasons') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-list-check mr-2"></i> Motivos de Perdida
+                            </a></li>
+                        </ul>
+                    </li>
+                    {% endif %}
+
+                    {% if can('customerarea.index') %}
+                    <li><a href="{{ url_for('customer_area.index') }}" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                        <i class="fa-solid fa-users-rectangle w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                        <span class="ml-3">Area de Clientes</span>
+                    </a></li>
+                    {% endif %}
+
+                    {% if can('finance.index') %}
+                    <li>
+                        <button onclick="toggleSubmenu('finance-menu')" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700 w-full">
+                            <i class="fa-solid fa-coins w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                            <span class="flex-1 ml-3 text-left">Finanzas</span>
+                            <i class="fa-solid fa-chevron-down text-xs"></i>
+                        </button>
+                        <ul id="finance-menu" class="hidden space-y-1 pl-8 mt-1">
+                            <li><a href="{{ url_for('finance.index') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-money-bill-wave mr-2"></i> Pagos Recibidos
+                            </a></li>
+                            {% if can('finance.methods') %}
+                            <li><a href="{{ url_for('finance.methods') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-credit-card mr-2"></i> Formas de Pago
+                            </a></li>
+                            {% endif %}
+                        </ul>
+                    </li>
+                    {% endif %}
+
+                    {% if can('transfers.index') %}
+                    <li>
+                        <button onclick="toggleSubmenu('reports-menu')" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700 w-full">
+                            <i class="fa-solid fa-folder-tree w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                            <span class="flex-1 ml-3 text-left">Reportes</span>
+                            <i class="fa-solid fa-chevron-down text-xs"></i>
+                        </button>
+                        <ul id="reports-menu" class="hidden space-y-1 pl-8 mt-1">
+                            {% if can('reports.expiration') %}
+                            <li><a href="{{ url_for('reports.expiration') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-clock mr-2"></i> Vencimientos
+                            </a></li>
+                            {% endif %}
+                            {% if can('transfers.reportsdue') %}
+                            <li><a href="{{ url_for('transfers.reportsdue') }}" class="flex items-center px-2 py-1.5 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                                <i class="fa-solid fa-file-word mr-2"></i> Transferencias Vencidas
+                            </a></li>
+                            {% endif %}
+                        </ul>
+                    </li>
+                    {% endif %}
+
+                    {% if can('taxs.index') %}
+                    <li><a href="{{ url_for('taxes.index') }}" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                        <i class="fa-solid fa-filter-circle-dollar w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                        <span class="ml-3">Impuestos</span>
+                    </a></li>
+                    {% endif %}
+
+                    {% if can('shippingrates.index') %}
+                    <li><a href="{{ url_for('shipping_rates.index') }}" class="flex items-center px-2 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-200 dark:text-white dark:hover:bg-gray-700">
+                        <i class="fa-solid fa-truck-fast w-8 text-center shadow border rounded-lg py-1 px-1"></i>
+                        <span class="ml-3">Tarifas de Envío</span>
+                    </a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </aside>
+
+        <!-- Mobile sidebar toggle -->
+        <button onclick="toggleSidebar()" class="fixed top-2 left-2 z-50 md:hidden p-2 text-white hover:text-gray-400">
+            <i class="fa-solid fa-bars fa-lg"></i>
+        </button>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-3 sm:p-5 w-full">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="mb-4 p-4 rounded-lg text-sm
+                        {% if category == 'success' %}bg-green-100 text-green-700{% elif category == 'danger' %}bg-red-100 text-red-700{% elif category == 'warning' %}bg-yellow-100 text-yellow-700{% else %}bg-blue-100 text-blue-700{% endif %}"
+                        onclick="this.remove()">
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('-ml-64');
+        }
+        function toggleSubmenu(id) {
+            document.getElementById(id).classList.toggle('hidden');
+        }
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('color-theme',
+                document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        }
+        if (localStorage.getItem('color-theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+        function confirmDelete(formId) {
+            Swal.fire({
+                title: '¿Estás seguro?',
+                text: "Esta acción no se puede deshacer",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById(formId).submit();
+                }
+            });
+        }
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

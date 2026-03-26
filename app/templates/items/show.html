@@ -1,0 +1,118 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-boxes-stacked"></i> Detalle de Producto
+    </h1>
+    <div class="flex space-x-2">
+        {% if can('items.edit') %}
+        <a href="{{ url_for('items.edit', id=item.id) }}" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-pen-to-square"></i> Editar
+        </a>
+        {% endif %}
+        <a href="{{ url_for('items.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-arrow-left"></i> Volver
+        </a>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Product Image -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 flex items-center justify-center">
+        {% if item.first_image %}
+        <img src="{{ url_for('static', filename='uploads/imgitems/' + item.first_image) }}" class="max-w-full max-h-64 rounded" alt="{{ item.description }}">
+        {% else %}
+        <div class="w-48 h-48 bg-gray-200 dark:bg-gray-700 rounded-lg flex items-center justify-center">
+            <i class="fa-solid fa-image text-gray-400 text-6xl"></i>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Product Details -->
+    <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <h2 class="text-xl font-bold text-gray-800 dark:text-white mb-4">{{ item.name }}</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Código</label>
+                <p class="text-gray-800 dark:text-white">{{ item.code|default('—') }}</p>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Categoría</label>
+                <p class="text-gray-800 dark:text-white">{{ item.category.name if item.category else '—' }}</p>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Marca</label>
+                <p class="text-gray-800 dark:text-white">{{ item.brand.name if item.brand else '—' }}</p>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Modelo</label>
+                <p class="text-gray-800 dark:text-white">{{ item.model.name if item.model else '—' }}</p>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Color</label>
+                <p class="text-gray-800 dark:text-white">{{ item.color.name if item.color else '—' }}</p>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Tipo de Unidad</label>
+                <p class="text-gray-800 dark:text-white">{{ item.unit_type.name if item.unit_type else '—' }}</p>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Precio</label>
+                <p class="text-gray-800 dark:text-white text-lg font-bold">${{ "%.2f"|format(item.price|default(0)) }}</p>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Costo</label>
+                <p class="text-gray-800 dark:text-white">${{ "%.2f"|format(item.cost|default(0)) }}</p>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Stock Mínimo</label>
+                <p class="text-gray-800 dark:text-white">{{ item.min_stock|default(0) }}</p>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Fecha de Vencimiento</label>
+                <p class="text-gray-800 dark:text-white">{{ item.expiration_date.strftime('%d/%m/%Y') if item.expiration_date else '—' }}</p>
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Descripción</label>
+                <p class="text-gray-800 dark:text-white">{{ item.description|default('Sin descripción') }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stock by Warehouse -->
+{% if item.stocks %}
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow mt-6 overflow-hidden">
+    <div class="p-4 border-b dark:border-gray-700">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white">Stock por Almacén</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">Almacén</th>
+                    <th class="px-4 py-3">Cantidad</th>
+                    <th class="px-4 py-3">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stock in item.stocks %}
+                <tr class="border-b dark:border-gray-700">
+                    <td class="px-4 py-3 text-gray-800 dark:text-white">{{ stock.warehouse.name if stock.warehouse else '—' }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white font-bold">{{ stock.quantity }}</td>
+                    <td class="px-4 py-3">
+                        {% if stock.quantity <= item.min_stock|default(0) %}
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">Stock Bajo</span>
+                        {% else %}
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-700">OK</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

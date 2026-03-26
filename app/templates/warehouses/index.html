@@ -1,0 +1,190 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-warehouse"></i> Almacenes
+    </h1>
+    {% if can('warehouses.create') %}
+    <button onclick="openModal('createModal')" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-plus"></i> Nuevo Almacen
+    </button>
+    {% endif %}
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-4 p-4">
+    <form method="GET" action="{{ url_for('warehouses.index') }}" class="flex flex-col sm:flex-row gap-3">
+        <input type="text" name="search" value="{{ request.args.get('search', '') }}" placeholder="Buscar almacen..."
+            class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+        <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-search"></i> Buscar
+        </button>
+    </form>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">#</th>
+                    <th class="px-4 py-3">Nombre</th>
+                    <th class="px-4 py-3">Ubicacion</th>
+                    <th class="px-4 py-3">Tipo Precio</th>
+                    <th class="px-4 py-3">Tipo</th>
+                    <th class="px-4 py-3 text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for warehouse in warehouses %}
+                <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+                    <td class="px-4 py-3 text-gray-800 dark:text-white">{{ warehouse.id }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white font-bold">{{ warehouse.name }}</td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ warehouse.location|default('—') }}</td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ warehouse.price_type|default('—') }}</td>
+                    <td class="px-4 py-3">
+                        {% if warehouse.type == 's' %}
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">Origen</span>
+                        {% elif warehouse.type == 't' %}
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-yellow-100 text-yellow-700">Transito</span>
+                        {% elif warehouse.type == 'd' %}
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-700">Destino</span>
+                        {% else %}
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-gray-100 text-gray-700">Otro</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        <div class="flex justify-center space-x-2">
+                            {% if can('warehouses.show') %}
+                            <a href="{{ url_for('warehouses.show', id=warehouse.id) }}" class="text-blue-500 hover:text-blue-700"><i class="fa-solid fa-eye"></i></a>
+                            {% endif %}
+                            {% if can('warehouses.edit') %}
+                            <button onclick="editWarehouse({{ warehouse.id }}, '{{ warehouse.name }}', '{{ warehouse.location or '' }}', '{{ warehouse.description or '' }}', '{{ warehouse.price_type or 'price_1' }}', '{{ warehouse.type or 'o' }}')" class="text-yellow-500 hover:text-yellow-700"><i class="fa-solid fa-pen-to-square"></i></button>
+                            {% endif %}
+                            {% if can('warehouses.destroy') %}
+                            <form id="delete-form-{{ warehouse.id }}" action="{{ url_for('warehouses.destroy', id=warehouse.id) }}" method="POST" class="inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="button" onclick="confirmDelete('delete-form-{{ warehouse.id }}')" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="px-4 py-6 text-center text-gray-500">No se encontraron almacenes</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Create Modal -->
+<div id="createModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-lg mx-4">
+        <div class="flex justify-between items-center p-4 border-b dark:border-gray-700">
+            <h3 class="text-lg font-bold text-gray-800 dark:text-white">Nuevo Almacen</h3>
+            <button onclick="closeModal('createModal')" class="text-gray-500 hover:text-gray-700"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form method="POST" action="{{ url_for('warehouses.store') }}" class="p-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Nombre *</label>
+                    <input type="text" name="name" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Ubicacion *</label>
+                    <input type="text" name="location" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Tipo de Precio</label>
+                    <select name="price_type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                        <option value="price_1">Precio 1</option>
+                        <option value="price_2">Precio 2</option>
+                        <option value="price_3">Precio 3</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Tipo</label>
+                    <select name="type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                        <option value="s">Origen</option>
+                        <option value="t">Transito</option>
+                        <option value="d">Destino</option>
+                        <option value="o">Otro</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Descripcion</label>
+                    <textarea name="description" rows="2" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 mt-4">
+                <button type="button" onclick="closeModal('createModal')" class="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg text-sm">Cancelar</button>
+                <button type="submit" class="px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg text-sm font-bold">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-lg mx-4">
+        <div class="flex justify-between items-center p-4 border-b dark:border-gray-700">
+            <h3 class="text-lg font-bold text-gray-800 dark:text-white">Editar Almacen</h3>
+            <button onclick="closeModal('editModal')" class="text-gray-500 hover:text-gray-700"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="editForm" method="POST" class="p-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Nombre *</label>
+                    <input type="text" name="name" id="edit_name" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Ubicacion</label>
+                    <input type="text" name="location" id="edit_location" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Tipo de Precio</label>
+                    <select name="price_type" id="edit_price_type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                        <option value="price_1">Precio 1</option>
+                        <option value="price_2">Precio 2</option>
+                        <option value="price_3">Precio 3</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Tipo</label>
+                    <select name="type" id="edit_type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                        <option value="s">Origen</option>
+                        <option value="t">Transito</option>
+                        <option value="d">Destino</option>
+                        <option value="o">Otro</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Descripcion</label>
+                    <textarea name="description" id="edit_description" rows="2" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 mt-4">
+                <button type="button" onclick="closeModal('editModal')" class="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg text-sm">Cancelar</button>
+                <button type="submit" class="px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg text-sm font-bold">Actualizar</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function editWarehouse(id, name, location, description, price_type, type) {
+    document.getElementById('edit_name').value = name || '';
+    document.getElementById('edit_location').value = location || '';
+    document.getElementById('edit_description').value = description || '';
+    document.getElementById('edit_price_type').value = price_type || 'price_1';
+    document.getElementById('edit_type').value = type || 'o';
+    document.getElementById('editForm').action = `/warehouses/${id}/update`;
+    openModal('editModal');
+}
+</script>
+{% endblock %}

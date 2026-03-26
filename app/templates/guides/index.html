@@ -1,0 +1,173 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-book"></i> Guías
+    </h1>
+    {% if can('guides.create') %}
+    <button onclick="openModal('createModal')" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-plus"></i> Nueva Guía
+    </button>
+    {% endif %}
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-4 p-4">
+    <form method="GET" action="{{ url_for('guides.index') }}" class="flex flex-col sm:flex-row gap-3">
+        <input type="text" name="search" value="{{ request.args.get('search', '') }}" placeholder="Buscar guía..."
+            class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+        <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-search"></i> Buscar
+        </button>
+    </form>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">#</th>
+                    <th class="px-4 py-3">N. Guía</th>
+                    <th class="px-4 py-3">Cliente</th>
+                    <th class="px-4 py-3">Almacén</th>
+                    <th class="px-4 py-3">Total</th>
+                    <th class="px-4 py-3">Estado</th>
+                    <th class="px-4 py-3">Fecha</th>
+                    <th class="px-4 py-3 text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for guide in guides %}
+                <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+                    <td class="px-4 py-3 text-gray-800 dark:text-white">{{ guide.id }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white font-bold">{{ guide.guide_number|default('—') }}</td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ guide.client.name if guide.client else '—' }}</td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ guide.warehouse.name if guide.warehouse else '—' }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white font-bold">${{ "%.2f"|format(guide.total|default(0)) }}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold {% if guide.status == 'completed' %}bg-green-100 text-green-700{% elif guide.status == 'pending' %}bg-yellow-100 text-yellow-700{% else %}bg-red-100 text-red-700{% endif %}">
+                            {{ guide.status|default('Pendiente')|capitalize }}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ guide.created_at.strftime('%d/%m/%Y') if guide.created_at else '—' }}</td>
+                    <td class="px-4 py-3 text-center">
+                        <div class="flex justify-center space-x-2">
+                            {% if can('guides.show') %}
+                            <a href="{{ url_for('guides.show', id=guide.id) }}" class="text-blue-500 hover:text-blue-700"><i class="fa-solid fa-eye"></i></a>
+                            {% endif %}
+                            {% if can('guides.destroy') %}
+                            <form id="delete-form-{{ guide.id }}" action="{{ url_for('guides.destroy', id=guide.id) }}" method="POST" class="inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="button" onclick="confirmDelete('delete-form-{{ guide.id }}')" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="px-4 py-6 text-center text-gray-500">No se encontraron guías</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if pagination %}
+    <div class="px-4 py-3 border-t dark:border-gray-700 flex justify-center">
+        <nav class="flex space-x-1">
+            {% if pagination.has_prev %}
+            <a href="?page={{ pagination.prev_num }}&search={{ request.args.get('search', '') }}" class="px-3 py-1 rounded bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm hover:bg-gray-300">Anterior</a>
+            {% endif %}
+            {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                {% if page_num %}
+                <a href="?page={{ page_num }}&search={{ request.args.get('search', '') }}" class="px-3 py-1 rounded text-sm {% if page_num == pagination.page %}bg-purple-500 text-white{% else %}bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300{% endif %}">{{ page_num }}</a>
+                {% else %}<span class="px-2 py-1 text-gray-500">...</span>{% endif %}
+            {% endfor %}
+            {% if pagination.has_next %}
+            <a href="?page={{ pagination.next_num }}&search={{ request.args.get('search', '') }}" class="px-3 py-1 rounded bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm hover:bg-gray-300">Siguiente</a>
+            {% endif %}
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Create Modal -->
+<div id="createModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-3xl mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex justify-between items-center p-4 border-b dark:border-gray-700">
+            <h3 class="text-lg font-bold text-gray-800 dark:text-white">Nueva Guía</h3>
+            <button onclick="closeModal('createModal')" class="text-gray-500 hover:text-gray-700"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form method="POST" action="{{ url_for('guides.store') }}" class="p-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Cliente *</label>
+                    <select name="client_id" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                        <option value="">Seleccionar</option>
+                        {% for client in clients %}
+                        <option value="{{ client.id }}">{{ client.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Almacén *</label>
+                    <select name="warehouse_id" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                        <option value="">Seleccionar</option>
+                        {% for warehouse in warehouses %}
+                        <option value="{{ warehouse.id }}">{{ warehouse.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Tarifa de Envío</label>
+                    <select name="shipping_rate_id" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                        <option value="">Sin envío</option>
+                        {% for rate in shipping_rates %}
+                        <option value="{{ rate.id }}">{{ rate.zone }} - ${{ "%.2f"|format(rate.price) }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="border dark:border-gray-700 rounded-lg p-4 mb-4">
+                <h4 class="text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">Productos</h4>
+                <div id="guide-items">
+                    <div class="grid grid-cols-12 gap-2 mb-2 items-end guide-item-row">
+                        <div class="col-span-6">
+                            <label class="block text-xs text-gray-500 mb-1">Producto</label>
+                            <select name="items[0][item_id]" required class="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white">
+                                <option value="">Seleccionar</option>
+                                {% for item in items %}<option value="{{ item.id }}">{{ item.name }} ({{ item.code }})</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-span-2"><label class="block text-xs text-gray-500 mb-1">Cant.</label><input type="number" name="items[0][quantity]" min="1" value="1" required class="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white"></div>
+                        <div class="col-span-3"><label class="block text-xs text-gray-500 mb-1">Precio</label><input type="number" name="items[0][unit_price]" step="0.01" min="0" required class="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white"></div>
+                        <div class="col-span-1"><button type="button" onclick="this.closest('.guide-item-row').remove()" class="text-red-500 hover:text-red-700 p-1.5"><i class="fa-solid fa-trash"></i></button></div>
+                    </div>
+                </div>
+                <button type="button" onclick="addGuideItem()" class="mt-2 text-sm text-purple-500 hover:text-purple-700 font-bold"><i class="fa-solid fa-plus"></i> Agregar</button>
+            </div>
+            <div class="flex justify-end space-x-2">
+                <button type="button" onclick="closeModal('createModal')" class="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg text-sm">Cancelar</button>
+                <button type="submit" class="px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg text-sm font-bold">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let guideItemIdx = 1;
+function addGuideItem() {
+    const c = document.getElementById('guide-items');
+    c.insertAdjacentHTML('beforeend', `
+    <div class="grid grid-cols-12 gap-2 mb-2 items-end guide-item-row">
+        <div class="col-span-6"><select name="items[${guideItemIdx}][item_id]" required class="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white"><option value="">Seleccionar</option>{% for item in items %}<option value="{{ item.id }}">{{ item.name }} ({{ item.code }})</option>{% endfor %}</select></div>
+        <div class="col-span-2"><input type="number" name="items[${guideItemIdx}][quantity]" min="1" value="1" required class="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white"></div>
+        <div class="col-span-3"><input type="number" name="items[${guideItemIdx}][unit_price]" step="0.01" min="0" required class="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white"></div>
+        <div class="col-span-1"><button type="button" onclick="this.closest('.guide-item-row').remove()" class="text-red-500 hover:text-red-700 p-1.5"><i class="fa-solid fa-trash"></i></button></div>
+    </div>`);
+    guideItemIdx++;
+}
+</script>
+{% endblock %}

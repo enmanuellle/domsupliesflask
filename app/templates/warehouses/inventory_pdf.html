@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Inventario - {{ warehouse.name }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; font-size: 11px; color: #333; margin: 20px; }
+        .header { border-bottom: 2px solid #8b5cf6; padding-bottom: 10px; margin-bottom: 15px; }
+        .header h1 { color: #8b5cf6; font-size: 18px; margin: 0; }
+        .summary { display: flex; gap: 30px; margin-bottom: 15px; }
+        .summary-item { text-align: center; }
+        .summary-item .label { font-size: 9px; color: #6b7280; text-transform: uppercase; }
+        .summary-item .value { font-size: 16px; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #8b5cf6; color: white; padding: 6px 8px; text-align: left; font-size: 10px; text-transform: uppercase; }
+        td { padding: 5px 8px; border-bottom: 1px solid #e5e7eb; font-size: 10px; }
+        tr:nth-child(even) { background: #f9fafb; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .bold { font-weight: bold; }
+        .footer { margin-top: 20px; font-size: 9px; color: #9ca3af; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 8px; }
+        tfoot td { font-weight: bold; background: #f3f4f6; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Inventario — {{ warehouse.name }}</h1>
+        <p>{{ warehouse.location or '' }} | Fecha: {{ today.strftime('%d/%m/%Y') }}</p>
+    </div>
+
+    <div class="summary">
+        <div class="summary-item"><div class="label">Productos</div><div class="value">{{ stock_items|length }}</div></div>
+        <div class="summary-item"><div class="label">Unidades</div><div class="value">{{ total_units|int }}</div></div>
+        <div class="summary-item"><div class="label">Valor Total</div><div class="value">${{ "%.2f"|format(total_value) }}</div></div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Codigo</th>
+                <th>Producto</th>
+                <th class="text-right">Stock</th>
+                <th class="text-right">Costo/Und</th>
+                <th class="text-right">Valor</th>
+                <th class="text-center">Vence</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in stock_items %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ s.code }}</td>
+                <td>{{ s.name }}</td>
+                <td class="text-right bold">{{ s.amount|int }}</td>
+                <td class="text-right">${{ "%.2f"|format(s.unit_cost) }}</td>
+                <td class="text-right bold">${{ "%.2f"|format(s.value) }}</td>
+                <td class="text-center">{{ s.expiry.strftime('%d/%m/%Y') if s.expiry else '—' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3" class="text-right">Totales:</td>
+                <td class="text-right">{{ total_units|int }}</td>
+                <td></td>
+                <td class="text-right">${{ "%.2f"|format(total_value) }}</td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="footer">DomSupplies — Reporte generado el {{ today.strftime('%d/%m/%Y') }}</div>
+</body>
+</html>

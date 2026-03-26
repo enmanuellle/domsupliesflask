@@ -1,0 +1,121 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-arrow-right-arrow-left"></i> Nueva Transferencia
+    </h1>
+    <a href="{{ url_for('transfers.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-arrow-left"></i> Volver
+    </a>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+    <form method="POST" action="{{ url_for('transfers.store') }}" id="transferForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <!-- Visual warehouse selector -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
+                    <i class="fa-solid fa-warehouse text-blue-500"></i> Almacen Origen *
+                </label>
+                <select name="warehouse_a_id" id="wh_origin" required class="w-full px-4 py-3 border-2 border-blue-300 dark:border-blue-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white text-sm font-bold" onchange="validateWarehouses()">
+                    <option value="">Seleccionar origen...</option>
+                    {% for wh in warehouses %}
+                    <option value="{{ wh.id }}">{{ wh.name }} — {{ wh.location }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex items-end justify-center pb-3">
+                <div class="text-center">
+                    <i class="fa-solid fa-arrow-right text-3xl text-purple-500" id="arrowIcon"></i>
+                    <p class="text-xs text-gray-400 mt-1" id="arrowText">Seleccione almacenes</p>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
+                    <i class="fa-solid fa-warehouse text-green-500"></i> Almacen Destino *
+                </label>
+                <select name="warehouse_b_id" id="wh_dest" required class="w-full px-4 py-3 border-2 border-green-300 dark:border-green-600 rounded-lg focus:ring-2 focus:ring-green-500 dark:bg-gray-700 dark:text-white text-sm font-bold" onchange="validateWarehouses()">
+                    <option value="">Seleccionar destino...</option>
+                    {% for wh in warehouses %}
+                    <option value="{{ wh.id }}">{{ wh.name }} — {{ wh.location }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div id="sameWarehouseError" class="hidden mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg text-sm">
+            <i class="fa-solid fa-exclamation-triangle"></i> El almacen origen y destino deben ser diferentes.
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Tipo de Precio</label>
+                <select name="price_type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                    <option value="price_1">Precio 1 (Principal)</option>
+                    <option value="price_2">Precio 2</option>
+                    <option value="price_3">Precio 3</option>
+                    <option value="cost">Solo Costo</option>
+                    <option value="cost_shipping">Costo + Envio</option>
+                </select>
+                <p class="text-xs text-gray-400 mt-1">Determina que precio se usa al calcular el total de la transferencia</p>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Observacion</label>
+                <input type="text" name="observation" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm" placeholder="Nota opcional sobre esta transferencia">
+            </div>
+        </div>
+
+        <div class="flex justify-end space-x-2">
+            <a href="{{ url_for('transfers.index') }}" class="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg text-sm">Cancelar</a>
+            <button type="submit" id="submitBtn" class="px-6 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed">
+                <i class="fa-solid fa-plus"></i> Crear y Agregar Productos
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mt-4">
+    <p class="text-sm text-blue-700 dark:text-blue-300">
+        <i class="fa-solid fa-info-circle"></i>
+        Al crear la transferencia sera redirigido a la pagina de detalle donde podra agregar los productos a transferir.
+    </p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function validateWarehouses() {
+    const origin = document.getElementById('wh_origin').value;
+    const dest = document.getElementById('wh_dest').value;
+    const err = document.getElementById('sameWarehouseError');
+    const btn = document.getElementById('submitBtn');
+    const arrow = document.getElementById('arrowIcon');
+    const text = document.getElementById('arrowText');
+
+    if (origin && dest && origin === dest) {
+        err.classList.remove('hidden');
+        btn.disabled = true;
+        arrow.className = 'fa-solid fa-xmark text-3xl text-red-500';
+        text.textContent = 'Mismo almacen!';
+        text.className = 'text-xs text-red-500 mt-1';
+    } else {
+        err.classList.add('hidden');
+        btn.disabled = false;
+        if (origin && dest) {
+            arrow.className = 'fa-solid fa-arrow-right text-3xl text-green-500';
+            text.textContent = 'Listo para crear';
+            text.className = 'text-xs text-green-500 mt-1 font-bold';
+        } else {
+            arrow.className = 'fa-solid fa-arrow-right text-3xl text-purple-500';
+            text.textContent = 'Seleccione almacenes';
+            text.className = 'text-xs text-gray-400 mt-1';
+        }
+    }
+}
+</script>
+{% endblock %}

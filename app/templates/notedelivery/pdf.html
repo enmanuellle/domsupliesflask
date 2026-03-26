@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Factura #{{ note.id }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; font-size: 11px; color: #333; margin: 20px; }
+        .header { border-bottom: 2px solid #8b5cf6; padding-bottom: 10px; margin-bottom: 15px; }
+        .header h1 { color: #8b5cf6; font-size: 20px; margin: 0; }
+        .info { display: flex; justify-content: space-between; margin-bottom: 15px; }
+        .info-box { background: #f9fafb; padding: 10px; border-radius: 4px; width: 48%; }
+        .info-box label { font-size: 9px; color: #6b7280; text-transform: uppercase; font-weight: bold; }
+        .info-box p { margin: 2px 0; font-size: 12px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background: #8b5cf6; color: white; padding: 6px 8px; text-align: left; font-size: 10px; text-transform: uppercase; }
+        td { padding: 5px 8px; border-bottom: 1px solid #e5e7eb; font-size: 10px; }
+        tr:nth-child(even) { background: #f9fafb; }
+        .text-right { text-align: right; }
+        .bold { font-weight: bold; }
+        .total-row { background: #f3f4f6; font-weight: bold; font-size: 12px; }
+        .footer { margin-top: 25px; font-size: 9px; color: #9ca3af; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 8px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Factura #{{ note.id }}</h1>
+        <p>Fecha: {{ note.created_at.strftime('%d/%m/%Y %H:%M') if note.created_at else '' }} | {{ today.strftime('%d/%m/%Y') }}</p>
+    </div>
+
+    <div class="info">
+        <div class="info-box">
+            <label>Cliente</label>
+            <p class="bold">{{ note.client.name if note.client else '—' }}</p>
+            <p>{{ note.client.phone if note.client else '' }}</p>
+            <p>{{ note.client.email if note.client else '' }}</p>
+            <p>{{ note.client.address if note.client else '' }}</p>
+        </div>
+        <div class="info-box">
+            <label>Almacen</label>
+            <p class="bold">{{ note.warehouse.name if note.warehouse else '—' }}</p>
+            {% if note.payment %}<p>Pago: {{ note.payment }}</p>{% endif %}
+            {% if note.observation %}<p>Obs: {{ note.observation }}</p>{% endif %}
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Codigo</th>
+                <th>Producto</th>
+                <th>Unidad</th>
+                <th class="text-right">Cant.</th>
+                <th class="text-right">Precio</th>
+                <th class="text-right">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in details %}
+            {% set uv = d.unit_value|default(1)|float %}
+            {% set au = d.amount_unit|default(d.amount)|float %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ d.item.code if d.item else '' }}</td>
+                <td>{{ d.item.name if d.item else '' }}</td>
+                <td>{{ d.unit_type_name }}{% if uv > 1 %} ({{ uv|int }} und){% endif %}</td>
+                <td class="text-right">{{ au|int }}</td>
+                <td class="text-right">${{ "%.2f"|format(d.price|default(0)|float) }}</td>
+                <td class="text-right bold">${{ "%.2f"|format(d.total|default(0)|float) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr class="total-row">
+                <td colspan="6" class="text-right">TOTAL:</td>
+                <td class="text-right">${{ "%.2f"|format(subtotal) }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="footer">
+        <p>DomSupplies — Documento generado el {{ today.strftime('%d/%m/%Y') }}</p>
+    </div>
+</body>
+</html>

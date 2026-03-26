@@ -1,0 +1,92 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-cart-shopping"></i> Compras
+    </h1>
+    {% if can('buys.create') %}
+    <a href="{{ url_for('buys.create') }}" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-plus"></i> Nueva Compra
+    </a>
+    {% endif %}
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-4 p-4">
+    <form method="GET" action="{{ url_for('buys.index') }}" class="flex flex-col sm:flex-row gap-3">
+        <input type="text" name="search" value="{{ search }}" placeholder="Buscar por proveedor o factura..."
+            class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+        <input type="date" name="date_from" value="{{ date_from }}" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm" title="Desde">
+        <input type="date" name="date_to" value="{{ date_to }}" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm" title="Hasta">
+        <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-search"></i> Buscar
+        </button>
+    </form>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">#</th>
+                    <th class="px-4 py-3">Proveedor</th>
+                    <th class="px-4 py-3">Almacen</th>
+                    <th class="px-4 py-3">Factura</th>
+                    <th class="px-4 py-3">Productos</th>
+                    <th class="px-4 py-3 text-right">Total</th>
+                    <th class="px-4 py-3">Fecha</th>
+                    <th class="px-4 py-3 text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for buy in buys %}
+                <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+                    <td class="px-4 py-3 text-gray-800 dark:text-white font-bold">{{ buy.id }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white">{{ buy.supplier.name if buy.supplier else '—' }}</td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ buy.warehouse.name if buy.warehouse else '—' }}</td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ buy.invoice_number or '—' }}</td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ buy.detail_count|default(0) }}</td>
+                    <td class="px-4 py-3 text-right text-gray-800 dark:text-white font-bold">${{ "%.2f"|format(buy.total_amount|default(0)) }}</td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ buy.created_at.strftime('%d/%m/%Y') if buy.created_at else '—' }}</td>
+                    <td class="px-4 py-3 text-center">
+                        <div class="flex justify-center space-x-2">
+                            {% if can('buys.show') %}
+                            <a href="{{ url_for('buys.show', id=buy.id) }}" class="text-blue-500 hover:text-blue-700" title="Ver / Agregar productos"><i class="fa-solid fa-eye"></i></a>
+                            {% endif %}
+                            {% if can('buys.destroy') %}
+                            <form id="delete-form-{{ buy.id }}" action="{{ url_for('buys.destroy', id=buy.id) }}" method="POST" class="inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="button" onclick="confirmDelete('delete-form-{{ buy.id }}')" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="px-4 py-6 text-center text-gray-500">No se encontraron compras</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if pagination %}
+    <div class="px-4 py-3 border-t dark:border-gray-700 flex justify-center">
+        <nav class="flex space-x-1">
+            {% if pagination.has_prev %}
+            <a href="?page={{ pagination.prev_num }}&search={{ search }}&date_from={{ date_from }}&date_to={{ date_to }}" class="px-3 py-1 rounded bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm hover:bg-gray-300">Anterior</a>
+            {% endif %}
+            {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                {% if page_num %}
+                <a href="?page={{ page_num }}&search={{ search }}&date_from={{ date_from }}&date_to={{ date_to }}" class="px-3 py-1 rounded text-sm {% if page_num == pagination.page %}bg-purple-500 text-white{% else %}bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300{% endif %}">{{ page_num }}</a>
+                {% else %}
+                <span class="px-2 py-1 text-gray-500">...</span>
+                {% endif %}
+            {% endfor %}
+            {% if pagination.has_next %}
+            <a href="?page={{ pagination.next_num }}&search={{ search }}&date_from={{ date_from }}&date_to={{ date_to }}" class="px-3 py-1 rounded bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm hover:bg-gray-300">Siguiente</a>
+            {% endif %}
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

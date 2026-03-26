@@ -1,0 +1,389 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-arrow-right-arrow-left"></i> Transferencia #{{ transfer.id }}
+    </h1>
+    <div class="flex space-x-2">
+        <a href="{{ url_for('transfers.pdf', id=transfer.id) }}" target="_blank" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-file-pdf"></i> PDF
+        </a>
+        <a href="{{ url_for('transfers.details_report', id=transfer.id) }}" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-list"></i> Detalles
+        </a>
+        <a href="{{ url_for('transfers.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-arrow-left"></i> Volver
+        </a>
+    </div>
+</div>
+
+<!-- Transfer Info Cards -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-blue-500">
+        <h3 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Origen</h3>
+        <p class="text-gray-800 dark:text-white font-bold text-lg">{{ transfer.warehouse_from.name if transfer.warehouse_from else '—' }}</p>
+        <p class="text-gray-500 text-sm">{{ transfer.warehouse_from.location if transfer.warehouse_from else '' }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 flex items-center justify-center">
+        <i class="fa-solid fa-arrow-right text-3xl text-purple-500"></i>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-green-500">
+        <h3 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">Destino</h3>
+        <p class="text-gray-800 dark:text-white font-bold text-lg">{{ transfer.warehouse_to.name if transfer.warehouse_to else '—' }}</p>
+        <p class="text-gray-500 text-sm">{{ transfer.warehouse_to.location if transfer.warehouse_to else '' }}</p>
+    </div>
+</div>
+
+<!-- Status Bar -->
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 mb-6">
+    <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
+        <div class="flex items-center gap-3">
+            <span class="text-sm font-bold text-gray-700 dark:text-gray-300">Status:</span>
+            {% if transfer.status %}
+            {% set sc = transfer.status.color or 'gray' %}
+            <span class="px-3 py-1 rounded-full text-sm font-bold bg-{{ sc }}-100 text-{{ sc }}-700">{{ transfer.status.name }}</span>
+            {% else %}<span class="text-gray-500">Sin status</span>{% endif %}
+        </div>
+        {% if can('transfers.update') %}
+        <form method="POST" action="{{ url_for('transfers.change_status', id=transfer.id) }}" class="flex items-center gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="status_id" class="px-3 py-1.5 border rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                {% for s in statuses %}
+                <option value="{{ s.id }}" {% if transfer.status_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="px-3 py-1.5 bg-purple-500 hover:bg-purple-600 text-white rounded-lg text-sm font-bold">
+                <i class="fa-solid fa-check"></i> Cambiar
+            </button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Summary -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+        <p class="text-xs text-gray-500 uppercase">Productos</p>
+        <p class="text-2xl font-bold text-purple-500">{{ details|length }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+        <p class="text-xs text-gray-500 uppercase">Total Costo</p>
+        <p class="text-2xl font-bold text-gray-800 dark:text-white">${{ "%.2f"|format(subtotal_cost) }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+        <p class="text-xs text-gray-500 uppercase">Total Precio</p>
+        <p class="text-2xl font-bold text-green-600">${{ "%.2f"|format(subtotal_price) }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center">
+        <p class="text-xs text-gray-500 uppercase">Fecha</p>
+        <p class="text-lg font-bold text-gray-800 dark:text-white">{{ transfer.created_at.strftime('%d/%m/%Y') if transfer.created_at else '—' }}</p>
+    </div>
+</div>
+
+<!-- Add Product Form -->
+{% if can('transfers.update') %}
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+    <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4">
+        <i class="fa-solid fa-plus-circle text-purple-500"></i> Agregar Producto
+    </h3>
+    <form method="POST" action="{{ url_for('transfers.store_product', id=transfer.id) }}" id="addProductForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="item_id" id="selected_item_id" value="">
+
+        <!-- Search bar -->
+        <div class="mb-4 relative">
+            <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">
+                <i class="fa-solid fa-search"></i> Buscar Producto *
+            </label>
+            <input type="text" id="product_search" autocomplete="off" placeholder="Escriba codigo, nombre o barcode del producto..."
+                class="w-full px-4 py-3 border-2 border-purple-300 dark:border-purple-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+            <!-- Results dropdown -->
+            <div id="search_results" class="hidden absolute z-30 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg max-h-64 overflow-y-auto"></div>
+        </div>
+
+        <!-- Selected product info -->
+        <div id="selected_product" class="hidden mb-4 p-3 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-lg">
+            <div class="flex justify-between items-center">
+                <div>
+                    <span class="font-bold text-purple-700 dark:text-purple-300" id="sel_name"></span>
+                    <span class="text-sm text-gray-500 ml-2" id="sel_code"></span>
+                </div>
+                <div class="flex items-center gap-4 text-sm">
+                    <span class="text-green-600 font-bold"><i class="fa-solid fa-boxes-stacked"></i> Stock: <span id="sel_stock"></span></span>
+                    <span class="text-gray-600">Costo: $<span id="sel_cost"></span></span>
+                    <span class="text-gray-600">Precio: $<span id="sel_price"></span></span>
+                    <button type="button" onclick="clearSelection()" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Unit type and quantity -->
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Tipo Unidad</label>
+                <select name="unit_type_id" id="unit_type_select" onchange="onUnitTypeChange()" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                    <option value="">Seleccione producto primero</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Cantidad *</label>
+                <input type="number" name="amount_unit" id="amount_input" required min="1" value="1" step="1"
+                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Vencimiento</label>
+                <input type="date" name="due_date" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+            </div>
+            <div class="flex items-end">
+                <button type="submit" id="addBtn" disabled class="w-full px-4 py-3 bg-purple-500 hover:bg-purple-600 disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-lg text-sm font-bold transition">
+                    <i class="fa-solid fa-plus"></i> Agregar
+                </button>
+            </div>
+        </div>
+
+        <!-- Unit type pricing info -->
+        <div id="ut_info" class="hidden mt-3 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg">
+            <div class="flex flex-wrap gap-4 text-sm">
+                <span class="text-blue-700 dark:text-blue-300"><i class="fa-solid fa-cubes"></i> <span id="ut_units"></span> und por tipo</span>
+                <span class="text-blue-700 dark:text-blue-300"><i class="fa-solid fa-boxes-stacked"></i> Disponible: <strong id="ut_avail"></strong></span>
+                <span class="text-green-700"><i class="fa-solid fa-dollar-sign"></i> Precio: <strong id="ut_price"></strong></span>
+                <span class="text-purple-700"><i class="fa-solid fa-calculator"></i> $/Unid: <strong id="ut_ppu"></strong></span>
+            </div>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- Products Table -->
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="p-4 border-b dark:border-gray-700">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white">Productos Transferidos</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">#</th>
+                    <th class="px-4 py-3">Codigo</th>
+                    <th class="px-4 py-3">Producto</th>
+                    <th class="px-4 py-3 text-right">Cantidad</th>
+                    <th class="px-4 py-3 text-right">Stock</th>
+                    <th class="px-4 py-3 text-right">Costo</th>
+                    <th class="px-4 py-3 text-right">Precio</th>
+                    <th class="px-4 py-3 text-right">Total</th>
+                    <th class="px-4 py-3">Vence</th>
+                    <th class="px-4 py-3 text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in details %}
+                <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+                    <td class="px-4 py-3 text-gray-800 dark:text-white">{{ loop.index }}</td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ d.item.code if d.item else '—' }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white font-bold">{{ d.item.name if d.item else '—' }}</td>
+                    <td class="px-4 py-3 text-right text-gray-800 dark:text-white">{{ d.amount_unit|default(d.amount)|int }}</td>
+                    <td class="px-4 py-3 text-right">
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold {% if (d.stock or 0)|float > 0 %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %}">
+                            {{ d.stock|default(0)|int }}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 text-right text-gray-600 dark:text-gray-400">${{ "%.2f"|format(d.cost|default(0)|float) }}</td>
+                    <td class="px-4 py-3 text-right text-gray-800 dark:text-white">${{ "%.2f"|format(d.price|default(0)|float) }}</td>
+                    <td class="px-4 py-3 text-right text-gray-800 dark:text-white font-bold">${{ "%.2f"|format(d.total|default(0)|float) }}</td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ d.due_at.strftime('%d/%m/%Y') if d.due_at else '—' }}</td>
+                    <td class="px-4 py-3 text-center">
+                        {% if can('transfers.update') %}
+                        <form action="{{ url_for('transfers.destroy_detail', id=transfer.id, detail_id=d.id) }}" method="POST" class="inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="button" onclick="confirmDelete(this.parentElement.id || 'del-td-{{ d.id }}')" class="text-red-500 hover:text-red-700" title="Eliminar">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="10" class="px-4 py-6 text-center text-gray-500">No hay productos. Use el formulario de arriba para agregar.</td></tr>
+                {% endfor %}
+            </tbody>
+            {% if details %}
+            <tfoot class="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                    <td colspan="5" class="px-4 py-3 text-right font-bold text-gray-700 dark:text-gray-300">Totales:</td>
+                    <td class="px-4 py-3 text-right font-bold text-gray-800 dark:text-white">${{ "%.2f"|format(subtotal_cost) }}</td>
+                    <td class="px-4 py-3"></td>
+                    <td class="px-4 py-3 text-right font-bold text-green-600">${{ "%.2f"|format(subtotal_price) }}</td>
+                    <td colspan="2"></td>
+                </tr>
+            </tfoot>
+            {% endif %}
+        </table>
+    </div>
+</div>
+
+{% if transfer.observation %}
+<div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4 mt-4">
+    <p class="text-sm text-yellow-700 dark:text-yellow-300"><i class="fa-solid fa-sticky-note"></i> {{ transfer.observation }}</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const warehouseId = {{ transfer.warehouse_a_id }};
+const searchInput = document.getElementById('product_search');
+const resultsDiv = document.getElementById('search_results');
+let searchTimeout;
+
+searchInput.addEventListener('input', function() {
+    clearTimeout(searchTimeout);
+    const q = this.value.trim();
+    if (q.length < 1) { resultsDiv.classList.add('hidden'); return; }
+
+    searchTimeout = setTimeout(() => {
+        fetch(`/transfers/api/search_stock?q=${encodeURIComponent(q)}&warehouse_id=${warehouseId}`)
+            .then(r => r.json())
+            .then(items => {
+                if (items.length === 0) {
+                    resultsDiv.innerHTML = '<div class="p-3 text-sm text-gray-500">No se encontraron productos con stock</div>';
+                } else {
+                    resultsDiv.innerHTML = items.map(i => `
+                        <div class="p-3 hover:bg-purple-50 dark:hover:bg-gray-700 cursor-pointer border-b dark:border-gray-700 flex justify-between items-center"
+                             onclick="selectProduct(${i.id}, '${i.code}', '${i.name.replace(/'/g, "\\'")}', ${i.stock}, ${i.cost}, ${i.price})">
+                            <div>
+                                <span class="font-bold text-gray-800 dark:text-white">${i.code}</span>
+                                <span class="text-gray-600 dark:text-gray-400 ml-2">${i.name}</span>
+                            </div>
+                            <div class="flex gap-3 text-xs">
+                                <span class="text-green-600 font-bold">Stock: ${parseInt(i.stock)}</span>
+                                <span class="text-gray-500">$${i.price.toFixed(2)}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+                resultsDiv.classList.remove('hidden');
+            });
+    }, 250);
+});
+
+// Hide results when clicking outside
+document.addEventListener('click', function(e) {
+    if (!searchInput.contains(e.target) && !resultsDiv.contains(e.target)) {
+        resultsDiv.classList.add('hidden');
+    }
+});
+
+const priceType = '{{ transfer.price_type }}';
+let currentStock = 0;
+let currentUnitTypes = [];
+
+function selectProduct(id, code, name, stock, cost, price) {
+    document.getElementById('selected_item_id').value = id;
+    document.getElementById('sel_name').textContent = name;
+    document.getElementById('sel_code').textContent = code;
+    document.getElementById('sel_stock').textContent = parseInt(stock);
+    document.getElementById('sel_cost').textContent = cost.toFixed(2);
+    document.getElementById('sel_price').textContent = price.toFixed(2);
+    document.getElementById('selected_product').classList.remove('hidden');
+    document.getElementById('addBtn').disabled = false;
+    currentStock = stock;
+    searchInput.value = `${code} - ${name}`;
+    resultsDiv.classList.add('hidden');
+
+    // Load item-specific unit types
+    fetch(`/items/${id}/unit_types`)
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(uts => {
+            console.log('Unit types for item', id, ':', uts);
+            currentUnitTypes = uts;
+            const sel = document.getElementById('unit_type_select');
+            sel.innerHTML = '<option value="">Unidad individual</option>';
+            if (uts.length === 0) {
+                sel.innerHTML = '<option value="">Sin tipos de unidad</option>';
+                document.getElementById('amount_input').max = parseInt(stock);
+                document.getElementById('ut_info').classList.add('hidden');
+                return;
+            }
+            uts.forEach(ut => {
+                const label = `${ut.unit_type_name} (${ut.unit_value} und) - $${ut.price_1.toFixed(2)}`;
+                sel.innerHTML += `<option value="${ut.unit_type_id}" data-uv="${ut.unit_value}" data-cost="${ut.cost}" data-price1="${ut.price_1}" data-price2="${ut.price_2}" data-price3="${ut.price_3}" data-ship="${ut.shipping}" data-ppu="${ut.price_per_unit}">${label}</option>`;
+            });
+            // Auto-select default
+            const def = uts.find(u => u.is_default);
+            if (def) {
+                sel.value = def.unit_type_id;
+                onUnitTypeChange();
+            } else {
+                document.getElementById('amount_input').max = parseInt(stock);
+                document.getElementById('ut_info').classList.add('hidden');
+            }
+        });
+}
+
+function onUnitTypeChange() {
+    const sel = document.getElementById('unit_type_select');
+    const opt = sel.options[sel.selectedIndex];
+    const info = document.getElementById('ut_info');
+
+    if (!opt.value) {
+        // Base unit
+        info.classList.add('hidden');
+        document.getElementById('amount_input').max = parseInt(currentStock);
+        return;
+    }
+
+    const uv = parseFloat(opt.dataset.uv) || 1;
+    const cost = parseFloat(opt.dataset.cost) || 0;
+    const p1 = parseFloat(opt.dataset.price1) || 0;
+    const p2 = parseFloat(opt.dataset.price2) || 0;
+    const p3 = parseFloat(opt.dataset.price3) || 0;
+    const ship = parseFloat(opt.dataset.ship) || 0;
+    const ppu = parseFloat(opt.dataset.ppu) || 0;
+
+    // Select price based on transfer.price_type
+    let price = p1;
+    if (priceType === 'price_2' || priceType === '2') price = p2;
+    else if (priceType === 'price_3' || priceType === '3') price = p3;
+    else if (priceType === 'cost' || priceType === '4') price = cost;
+    else if (priceType === 'cost_shipping' || priceType === '5') price = cost + ship;
+
+    const avail = Math.floor(currentStock / uv);
+    document.getElementById('ut_units').textContent = uv;
+    document.getElementById('ut_avail').textContent = avail + ' ' + opt.textContent.split('(')[0].trim();
+    document.getElementById('ut_price').textContent = '$' + price.toFixed(2);
+    document.getElementById('ut_ppu').textContent = '$' + ppu.toFixed(2);
+    document.getElementById('amount_input').max = avail;
+    document.getElementById('amount_input').value = Math.min(parseInt(document.getElementById('amount_input').value) || 1, avail);
+    info.classList.remove('hidden');
+}
+
+function clearSelection() {
+    document.getElementById('selected_item_id').value = '';
+    document.getElementById('selected_product').classList.add('hidden');
+    document.getElementById('addBtn').disabled = true;
+    document.getElementById('ut_info').classList.add('hidden');
+    document.getElementById('unit_type_select').innerHTML = '<option value="">Seleccione producto primero</option>';
+    currentUnitTypes = [];
+    currentStock = 0;
+    searchInput.value = '';
+    searchInput.focus();
+}
+
+// Validate form before submit
+document.getElementById('addProductForm').addEventListener('submit', function(e) {
+    if (!document.getElementById('selected_item_id').value) {
+        e.preventDefault();
+        alert('Debe seleccionar un producto');
+    }
+});
+
+// Delete form IDs
+document.querySelectorAll('form[action*="destroy_detail"]').forEach((form, i) => {
+    form.id = 'del-td-' + i;
+});
+</script>
+{% endblock %}

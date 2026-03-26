@@ -1,0 +1,62 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-book"></i> Guía #{{ guide.id }}
+    </h1>
+    <a href="{{ url_for('guides.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-arrow-left"></i> Volver
+    </a>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <h3 class="text-sm font-bold text-gray-500 dark:text-gray-400 mb-2">Información</h3>
+        <div class="space-y-2">
+            <div><label class="text-xs text-gray-500">N. Guía</label><p class="text-gray-800 dark:text-white font-bold">{{ guide.guide_number|default('—') }}</p></div>
+            <div><label class="text-xs text-gray-500">Fecha</label><p class="text-gray-800 dark:text-white">{{ guide.created_at.strftime('%d/%m/%Y %H:%M') if guide.created_at else '—' }}</p></div>
+            <div><label class="text-xs text-gray-500">Estado</label><p><span class="px-2 py-0.5 rounded-full text-xs font-bold {% if guide.status == 'completed' %}bg-green-100 text-green-700{% else %}bg-yellow-100 text-yellow-700{% endif %}">{{ guide.status|default('Pendiente')|capitalize }}</span></p></div>
+        </div>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <h3 class="text-sm font-bold text-gray-500 dark:text-gray-400 mb-2">Cliente</h3>
+        <p class="text-gray-800 dark:text-white font-bold">{{ guide.client.name if guide.client else '—' }}</p>
+        <p class="text-gray-600 dark:text-gray-400 text-sm">{{ guide.client.phone if guide.client else '' }}</p>
+        <p class="text-gray-600 dark:text-gray-400 text-sm">{{ guide.client.address if guide.client else '' }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <h3 class="text-sm font-bold text-gray-500 dark:text-gray-400 mb-2">Totales</h3>
+        <div class="space-y-2">
+            <div class="flex justify-between"><span class="text-gray-600 dark:text-gray-400">Subtotal:</span><span class="text-gray-800 dark:text-white">${{ "%.2f"|format(guide.subtotal|default(0)) }}</span></div>
+            <div class="flex justify-between"><span class="text-gray-600 dark:text-gray-400">Envío:</span><span class="text-gray-800 dark:text-white">${{ "%.2f"|format(guide.shipping_cost|default(0)) }}</span></div>
+            <div class="flex justify-between"><span class="text-gray-600 dark:text-gray-400">Impuesto:</span><span class="text-gray-800 dark:text-white">${{ "%.2f"|format(guide.tax_amount|default(0)) }}</span></div>
+            <div class="flex justify-between border-t pt-2"><span class="font-bold text-gray-800 dark:text-white">Total:</span><span class="text-lg font-bold text-gray-800 dark:text-white">${{ "%.2f"|format(guide.total|default(0)) }}</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="p-4 border-b dark:border-gray-700"><h3 class="text-lg font-bold text-gray-800 dark:text-white">Productos</h3></div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr><th class="px-4 py-3">#</th><th class="px-4 py-3">Producto</th><th class="px-4 py-3">Cantidad</th><th class="px-4 py-3">Precio Unit.</th><th class="px-4 py-3">Subtotal</th></tr>
+            </thead>
+            <tbody>
+                {% for detail in guide.details %}
+                <tr class="border-b dark:border-gray-700">
+                    <td class="px-4 py-3 text-gray-800 dark:text-white">{{ loop.index }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white font-bold">{{ detail.item.name if detail.item else '—' }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white">{{ detail.quantity }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white">${{ "%.2f"|format(detail.unit_price|default(0)) }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white font-bold">${{ "%.2f"|format(detail.subtotal|default(0)) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="px-4 py-6 text-center text-gray-500">No hay productos</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

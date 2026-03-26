@@ -1,0 +1,45 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-unlock-keyhole"></i> Nuevo Rol
+    </h1>
+    <a href="{{ url_for('roles.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-arrow-left"></i> Volver
+    </a>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+    <form method="POST" action="{{ url_for('roles.store') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="mb-6">
+            <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Nombre del Rol *</label>
+            <input type="text" name="name" required placeholder="Ej: Administrador, Vendedor, Almacenista..."
+                class="w-full max-w-md px-4 py-3 border-2 border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm font-bold">
+        </div>
+
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4">
+            <i class="fa-solid fa-shield-halved"></i> Acceso a Modulos
+        </h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 mb-6">
+            {% for mod in modules %}
+            <label class="flex items-center gap-3 p-3 rounded-lg border-2 border-gray-200 dark:border-gray-700 cursor-pointer hover:border-gray-300 transition">
+                <input type="checkbox" name="permissions" value="{{ mod.id }}" class="rounded">
+                <i class="fa-solid {{ mod.icon }} text-gray-500 w-5 text-center"></i>
+                <span class="text-sm font-bold text-gray-800 dark:text-white">{{ mod.label }}</span>
+            </label>
+            {% endfor %}
+        </div>
+
+        <div class="flex justify-end space-x-2">
+            <a href="{{ url_for('roles.index') }}" class="px-4 py-2 bg-gray-300 rounded-lg text-sm">Cancelar</a>
+            <button type="submit" class="px-6 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg text-sm font-bold">
+                <i class="fa-solid fa-save"></i> Crear Rol
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

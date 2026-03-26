@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Reporte de Vencimientos</title>
+    <style>
+        body { font-family: Arial, sans-serif; font-size: 11px; color: #333; margin: 20px; }
+        .header { border-bottom: 2px solid #ef4444; padding-bottom: 10px; margin-bottom: 15px; }
+        .header h1 { color: #ef4444; font-size: 18px; margin: 0; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #ef4444; color: white; padding: 6px 8px; text-align: left; font-size: 10px; text-transform: uppercase; }
+        td { padding: 5px 8px; border-bottom: 1px solid #e5e7eb; font-size: 10px; }
+        tr:nth-child(even) { background: #f9fafb; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .bold { font-weight: bold; }
+        .red { color: #dc2626; font-weight: bold; }
+        .yellow { color: #d97706; }
+        .green { color: #059669; }
+        .footer { margin-top: 20px; font-size: 9px; color: #9ca3af; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Reporte de Vencimientos</h1>
+        <p>Fecha: {{ today.strftime('%d/%m/%Y') }} | {{ results|length }} producto(s)</p>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>#</th><th>Codigo</th><th>Producto</th><th>Almacen</th>
+                <th>Lote</th><th class="text-right">Stock</th>
+                <th class="text-center">Vencimiento</th><th class="text-center">Dias</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in results %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ r.code }}</td>
+                <td>{{ r.name }}</td>
+                <td>{{ r.warehouse }}</td>
+                <td>{{ r.lot }}</td>
+                <td class="text-right bold">{{ r.stock|int }}</td>
+                <td class="text-center">{{ r.expiration_date.strftime('%d/%m/%Y') }}</td>
+                <td class="text-center {% if r.days < 0 %}red{% elif r.days <= 21 %}red{% elif r.days <= 30 %}yellow{% else %}green{% endif %}">{{ r.days }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="footer">DomSupplies — Reporte generado el {{ today.strftime('%d/%m/%Y') }}</div>
+</body>
+</html>

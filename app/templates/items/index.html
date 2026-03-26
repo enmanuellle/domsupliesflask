@@ -1,0 +1,113 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-boxes-stacked"></i> Productos
+    </h1>
+    {% if can('items.create') %}
+    <a href="{{ url_for('items.create') }}" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-plus"></i> Nuevo Producto
+    </a>
+    {% endif %}
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-4 p-4">
+    <form method="GET" action="{{ url_for('items.index') }}" class="flex flex-col sm:flex-row gap-3">
+        <input type="text" name="search" value="{{ request.args.get('search', '') }}" placeholder="Buscar producto por nombre o código..."
+            class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+        <select name="category_id" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+            <option value="">Todas las categorías</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if request.args.get('category_id')|string == cat.id|string %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-search"></i> Buscar
+        </button>
+    </form>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">#</th>
+                    <th class="px-4 py-3">Imagen</th>
+                    <th class="px-4 py-3">Código</th>
+                    <th class="px-4 py-3">Nombre</th>
+                    <th class="px-4 py-3">Categoría</th>
+                    <th class="px-4 py-3">Marca</th>
+                    <th class="px-4 py-3">Precio</th>
+                    <th class="px-4 py-3">Stock</th>
+                    <th class="px-4 py-3 text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+                    <td class="px-4 py-3 text-gray-800 dark:text-white">{{ item.id }}</td>
+                    <td class="px-4 py-3">
+                        {% if item.first_image %}
+                        <img src="{{ url_for('static', filename='uploads/imgitems/' + item.first_image) }}" class="w-10 h-10 rounded object-cover" alt="{{ item.description }}">
+                        {% else %}
+                        <div class="w-10 h-10 rounded bg-gray-200 dark:bg-gray-600 flex items-center justify-center">
+                            <i class="fa-solid fa-image text-gray-400"></i>
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ item.code|default('—') }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white font-bold">{{ item.name }}</td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ item.category.name if item.category else '—' }}</td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ item.brand.name if item.brand else '—' }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white">${{ "%.2f"|format(item.price|default(0)) }}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold {% if item.total_stock|default(0) > 10 %}bg-green-100 text-green-700{% elif item.total_stock|default(0) > 0 %}bg-yellow-100 text-yellow-700{% else %}bg-red-100 text-red-700{% endif %}">
+                            {{ item.total_stock|default(0) }}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        <div class="flex justify-center space-x-2">
+                            {% if can('items.show') %}
+                            <a href="{{ url_for('items.show', id=item.id) }}" class="text-blue-500 hover:text-blue-700"><i class="fa-solid fa-eye"></i></a>
+                            {% endif %}
+                            {% if can('items.edit') %}
+                            <a href="{{ url_for('items.edit', id=item.id) }}" class="text-yellow-500 hover:text-yellow-700"><i class="fa-solid fa-pen-to-square"></i></a>
+                            {% endif %}
+                            {% if can('items.destroy') %}
+                            <form id="delete-form-{{ item.id }}" action="{{ url_for('items.destroy', id=item.id) }}" method="POST" class="inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="button" onclick="confirmDelete('delete-form-{{ item.id }}')" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="9" class="px-4 py-6 text-center text-gray-500">No se encontraron productos</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if pagination %}
+    <div class="px-4 py-3 border-t dark:border-gray-700 flex justify-center">
+        <nav class="flex space-x-1">
+            {% if pagination.has_prev %}
+            <a href="?page={{ pagination.prev_num }}&search={{ request.args.get('search', '') }}&category_id={{ request.args.get('category_id', '') }}" class="px-3 py-1 rounded bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm hover:bg-gray-300">Anterior</a>
+            {% endif %}
+            {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                {% if page_num %}
+                <a href="?page={{ page_num }}&search={{ request.args.get('search', '') }}&category_id={{ request.args.get('category_id', '') }}" class="px-3 py-1 rounded text-sm {% if page_num == pagination.page %}bg-purple-500 text-white{% else %}bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300{% endif %}">{{ page_num }}</a>
+                {% else %}
+                <span class="px-2 py-1 text-gray-500">...</span>
+                {% endif %}
+            {% endfor %}
+            {% if pagination.has_next %}
+            <a href="?page={{ pagination.next_num }}&search={{ request.args.get('search', '') }}&category_id={{ request.args.get('category_id', '') }}" class="px-3 py-1 rounded bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm hover:bg-gray-300">Siguiente</a>
+            {% endif %}
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

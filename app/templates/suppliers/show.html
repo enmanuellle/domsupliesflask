@@ -1,0 +1,49 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-people-carry-box"></i> Detalle de Proveedor
+    </h1>
+    <a href="{{ url_for('suppliers.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-arrow-left"></i> Volver
+    </a>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">ID</label>
+            <p class="text-gray-800 dark:text-white">{{ supplier.id }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Nombre</label>
+            <p class="text-gray-800 dark:text-white font-bold">{{ supplier.name }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">RNC/Cédula</label>
+            <p class="text-gray-800 dark:text-white">{{ supplier.rnc|default('—') }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Teléfono</label>
+            <p class="text-gray-800 dark:text-white">{{ supplier.phone|default('—') }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Email</label>
+            <p class="text-gray-800 dark:text-white">{{ supplier.email|default('—') }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Contacto</label>
+            <p class="text-gray-800 dark:text-white">{{ supplier.contact_person|default('—') }}</p>
+        </div>
+        <div class="md:col-span-2">
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Dirección</label>
+            <p class="text-gray-800 dark:text-white">{{ supplier.address|default('—') }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Fecha de Creación</label>
+            <p class="text-gray-800 dark:text-white">{{ supplier.created_at.strftime('%d/%m/%Y %H:%M') if supplier.created_at else '—' }}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

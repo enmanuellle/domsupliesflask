@@ -1,0 +1,61 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-certificate"></i> Detalle de Marca
+    </h1>
+    <a href="{{ url_for('brands.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-arrow-left"></i> Volver
+    </a>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">ID</label>
+            <p class="text-gray-800 dark:text-white">{{ brand.id }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Nombre</label>
+            <p class="text-gray-800 dark:text-white font-bold">{{ brand.name }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Descripción</label>
+            <p class="text-gray-800 dark:text-white">{{ brand.description|default('Sin descripción') }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Fecha de Creación</label>
+            <p class="text-gray-800 dark:text-white">{{ brand.created_at.strftime('%d/%m/%Y %H:%M') if brand.created_at else '—' }}</p>
+        </div>
+    </div>
+</div>
+
+{% if brand.items %}
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow mt-6 overflow-hidden">
+    <div class="p-4 border-b dark:border-gray-700">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white">Productos de esta Marca</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">#</th>
+                    <th class="px-4 py-3">Nombre</th>
+                    <th class="px-4 py-3">Código</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in brand.items %}
+                <tr class="border-b dark:border-gray-700">
+                    <td class="px-4 py-3 text-gray-800 dark:text-white">{{ item.id }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white">{{ item.name }}</td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ item.code|default('—') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

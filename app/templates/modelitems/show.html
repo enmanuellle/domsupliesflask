@@ -1,0 +1,37 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-tags"></i> Detalle de Modelo
+    </h1>
+    <a href="{{ url_for('model_items.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-arrow-left"></i> Volver
+    </a>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">ID</label>
+            <p class="text-gray-800 dark:text-white">{{ model.id }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Nombre</label>
+            <p class="text-gray-800 dark:text-white font-bold">{{ model.name }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Marca</label>
+            <p class="text-gray-800 dark:text-white">{{ model.brand.name if model.brand else '—' }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Descripción</label>
+            <p class="text-gray-800 dark:text-white">{{ model.description|default('Sin descripción') }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Fecha de Creación</label>
+            <p class="text-gray-800 dark:text-white">{{ model.created_at.strftime('%d/%m/%Y %H:%M') if model.created_at else '—' }}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

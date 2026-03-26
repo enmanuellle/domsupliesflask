@@ -1,0 +1,118 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-warehouse"></i> {{ warehouse.name }}
+    </h1>
+    <div class="flex space-x-2">
+        <a href="{{ url_for('warehouses.inventory_pdf', id=warehouse.id) }}" target="_blank" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-file-pdf"></i> Exportar PDF
+        </a>
+        <a href="{{ url_for('warehouses.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-arrow-left"></i> Volver
+        </a>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center border-l-4 border-purple-500">
+        <p class="text-xs text-gray-500 uppercase">Productos</p>
+        <p class="text-2xl font-bold text-purple-600">{{ total_products }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center border-l-4 border-blue-500">
+        <p class="text-xs text-gray-500 uppercase">Total Unidades</p>
+        <p class="text-2xl font-bold text-blue-600">{{ total_units|int }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center border-l-4 border-green-500">
+        <p class="text-xs text-gray-500 uppercase">Valor Inventario</p>
+        <p class="text-2xl font-bold text-green-600">${{ "%.2f"|format(total_value) }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 text-center border-l-4 {% if expiring_count > 0 %}border-red-500{% else %}border-gray-300{% endif %}">
+        <p class="text-xs text-gray-500 uppercase">Por Vencer</p>
+        <p class="text-2xl font-bold {% if expiring_count > 0 %}text-red-600{% else %}text-gray-400{% endif %}">{{ expiring_count }}</p>
+    </div>
+</div>
+
+<!-- Search -->
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-4 p-4">
+    <form method="GET" class="flex gap-3">
+        <input type="text" name="search" value="{{ search }}" placeholder="Buscar por codigo o nombre..."
+            class="flex-1 px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm">
+        <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-search"></i>
+        </button>
+    </form>
+</div>
+
+<!-- Inventory Table -->
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="p-4 border-b dark:border-gray-700">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white">
+            Inventario — {{ warehouse.name }}
+            <span class="text-sm font-normal text-gray-500">{{ warehouse.location }}</span>
+        </h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">Codigo</th>
+                    <th class="px-4 py-3">Producto</th>
+                    <th class="px-4 py-3 text-right">Stock</th>
+                    <th class="px-4 py-3 text-right">Min.</th>
+                    <th class="px-4 py-3 text-right">Costo/Und</th>
+                    <th class="px-4 py-3 text-right">Valor</th>
+                    <th class="px-4 py-3 text-center">Vencimiento</th>
+                    <th class="px-4 py-3 text-center">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in stock_items %}
+                <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+                    <td class="px-4 py-3 text-gray-600">{{ s.item.code }}</td>
+                    <td class="px-4 py-3 font-bold text-gray-800 dark:text-white">{{ s.item.name }}</td>
+                    <td class="px-4 py-3 text-right font-bold">{{ s.amount|int }}</td>
+                    <td class="px-4 py-3 text-right text-gray-500">{{ s.item.min_stock|default(0)|int }}</td>
+                    <td class="px-4 py-3 text-right text-gray-600">${{ "%.2f"|format(s.unit_cost) }}</td>
+                    <td class="px-4 py-3 text-right font-bold text-green-700">${{ "%.2f"|format(s.value) }}</td>
+                    <td class="px-4 py-3 text-center">
+                        {% if s.nearest_expiry %}
+                        <span class="text-xs {% if s.days_to_expiry is not none and s.days_to_expiry < 21 %}text-red-600 font-bold{% elif s.days_to_expiry is not none and s.days_to_expiry < 90 %}text-yellow-600{% else %}text-gray-500{% endif %}">
+                            {{ s.nearest_expiry.strftime('%d/%m/%Y') }}
+                        </span>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        {% if s.amount|int <= (s.item.min_stock or 0)|int and (s.item.min_stock or 0) > 0 %}
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">Stock Bajo</span>
+                        {% elif s.days_to_expiry is not none and s.days_to_expiry < 21 %}
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">Por Vencer</span>
+                        {% elif s.days_to_expiry is not none and s.days_to_expiry < 90 %}
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-yellow-100 text-yellow-700">Vence Pronto</span>
+                        {% else %}
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-700">OK</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="px-4 py-6 text-center text-gray-500">No hay productos en este almacen</td></tr>
+                {% endfor %}
+            </tbody>
+            {% if stock_items %}
+            <tfoot class="bg-gray-50 dark:bg-gray-700 font-bold">
+                <tr>
+                    <td colspan="2" class="px-4 py-3 text-right">Totales:</td>
+                    <td class="px-4 py-3 text-right">{{ total_units|int }}</td>
+                    <td class="px-4 py-3"></td>
+                    <td class="px-4 py-3"></td>
+                    <td class="px-4 py-3 text-right text-green-700">${{ "%.2f"|format(total_value) }}</td>
+                    <td colspan="2"></td>
+                </tr>
+            </tfoot>
+            {% endif %}
+        </table>
+    </div>
+</div>
+{% endblock %}

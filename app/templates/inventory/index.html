@@ -1,0 +1,101 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-boxes-stacked"></i> Inventario General
+    </h1>
+    <div class="flex space-x-2">
+        <a href="{{ url_for('inventory.products') }}" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold"><i class="fa-solid fa-list"></i> Productos</a>
+        <a href="{{ url_for('inventory.movements') }}" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-bold"><i class="fa-solid fa-arrows-rotate"></i> Movimientos</a>
+    </div>
+</div>
+
+<!-- Global Summary -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-purple-500 text-center">
+        <p class="text-xs text-gray-500 uppercase">Productos con Stock</p>
+        <p class="text-3xl font-bold text-purple-600">{{ total_products }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-blue-500 text-center">
+        <p class="text-xs text-gray-500 uppercase">Total Unidades</p>
+        <p class="text-3xl font-bold text-blue-600">{{ total_stock|int }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-green-500 text-center">
+        <p class="text-xs text-gray-500 uppercase">Valor Top 10</p>
+        <p class="text-3xl font-bold text-green-600">${{ "%.2f"|format(total_value) }}</p>
+    </div>
+</div>
+
+<!-- Warehouses + Categories -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <!-- Stock by Warehouse -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4"><i class="fa-solid fa-warehouse"></i> Stock por Almacen</h3>
+        <div class="space-y-3">
+            {% for ws in warehouse_summary %}
+            <a href="{{ url_for('warehouses.show', id=ws.warehouse.id) }}" class="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600">
+                <div>
+                    <p class="font-bold text-gray-800 dark:text-white">{{ ws.warehouse.name }}</p>
+                    <p class="text-xs text-gray-500">{{ ws.products }} productos</p>
+                </div>
+                <span class="text-lg font-bold text-blue-600">{{ ws.stock|int }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Stock by Category -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4"><i class="fa-solid fa-diagram-project"></i> Stock por Categoria</h3>
+        <div class="space-y-2">
+            {% for cs in category_summary[:10] %}
+            <a href="{{ url_for('inventory.products', category_id=cs.category.id) }}" class="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600">
+                <div>
+                    <p class="font-bold text-gray-800 dark:text-white">{{ cs.category.name }}</p>
+                    <p class="text-xs text-gray-500">{{ cs.products }} productos</p>
+                </div>
+                <span class="text-lg font-bold text-purple-600">{{ cs.stock|int }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Top Products by Value -->
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="p-4 border-b dark:border-gray-700">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white"><i class="fa-solid fa-ranking-star"></i> Top 10 Productos por Stock</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">#</th>
+                    <th class="px-4 py-3">Codigo</th>
+                    <th class="px-4 py-3">Producto</th>
+                    <th class="px-4 py-3 text-right">Stock</th>
+                    <th class="px-4 py-3 text-right">Costo/Und</th>
+                    <th class="px-4 py-3 text-right">Valor</th>
+                    <th class="px-4 py-3 text-center">Ver</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in top_products %}
+                <tr class="border-b dark:border-gray-700">
+                    <td class="px-4 py-3">{{ loop.index }}</td>
+                    <td class="px-4 py-3 text-gray-600">{{ p.item.code }}</td>
+                    <td class="px-4 py-3 font-bold text-gray-800 dark:text-white">{{ p.item.name }}</td>
+                    <td class="px-4 py-3 text-right font-bold">{{ p.stock|int }}</td>
+                    <td class="px-4 py-3 text-right text-gray-600">${{ "%.2f"|format(p.item.cost or 0) }}</td>
+                    <td class="px-4 py-3 text-right font-bold text-green-700">${{ "%.2f"|format(p.value) }}</td>
+                    <td class="px-4 py-3 text-center">
+                        <a href="{{ url_for('inventory.product_detail', item_id=p.item.id) }}" class="text-blue-500 hover:text-blue-700"><i class="fa-solid fa-eye"></i></a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

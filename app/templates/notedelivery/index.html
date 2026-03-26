@@ -1,0 +1,76 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-file-invoice"></i> Facturas
+    </h1>
+    {% if can('note_delivery.create') %}
+    <a href="{{ url_for('note_delivery.create') }}" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-plus"></i> Nueva Factura
+    </a>
+    {% endif %}
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-4 p-4">
+    <form method="GET" class="flex gap-3">
+        <input type="text" name="search" value="{{ search }}" placeholder="Buscar por ID u observacion..."
+            class="flex-1 px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm">
+        <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-search"></i>
+        </button>
+    </form>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">#</th>
+                    <th class="px-4 py-3">Cliente</th>
+                    <th class="px-4 py-3">Almacen</th>
+                    <th class="px-4 py-3">Productos</th>
+                    <th class="px-4 py-3 text-right">Total</th>
+                    <th class="px-4 py-3">Fecha</th>
+                    <th class="px-4 py-3 text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for note in notes %}
+                <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+                    <td class="px-4 py-3 font-bold text-gray-800 dark:text-white">{{ note.id }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white">{{ note.client.name if note.client else '—' }}</td>
+                    <td class="px-4 py-3 text-gray-600">{{ note.warehouse.name if note.warehouse else '—' }}</td>
+                    <td class="px-4 py-3 text-gray-600">{{ note.detail_count|default(0) }}</td>
+                    <td class="px-4 py-3 text-right font-bold text-green-700">${{ "%.2f"|format(note.total_amount|default(0)) }}</td>
+                    <td class="px-4 py-3 text-gray-600">{{ note.created_at.strftime('%d/%m/%Y') if note.created_at else '—' }}</td>
+                    <td class="px-4 py-3 text-center">
+                        <div class="flex justify-center space-x-2">
+                            <a href="{{ url_for('note_delivery.show', id=note.id) }}" class="text-blue-500 hover:text-blue-700" title="Ver"><i class="fa-solid fa-eye"></i></a>
+                            <a href="{{ url_for('note_delivery.pdf', id=note.id) }}" target="_blank" class="text-red-500 hover:text-red-700" title="PDF"><i class="fa-solid fa-file-pdf"></i></a>
+                            {% if can('note_delivery.destroy') %}
+                            <form id="del-nd-{{ note.id }}" action="{{ url_for('note_delivery.destroy', id=note.id) }}" method="POST" class="inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="button" onclick="confirmDelete('del-nd-{{ note.id }}')" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="px-4 py-6 text-center text-gray-500">No hay facturas</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if pagination and pagination.pages > 1 %}
+    <div class="px-4 py-3 border-t flex justify-center">
+        <nav class="flex space-x-1">
+            {% if pagination.has_prev %}<a href="?page={{ pagination.prev_num }}&search={{ search }}" class="px-3 py-1 rounded bg-gray-200 text-sm">Ant.</a>{% endif %}
+            {% if pagination.has_next %}<a href="?page={{ pagination.next_num }}&search={{ search }}" class="px-3 py-1 rounded bg-gray-200 text-sm">Sig.</a>{% endif %}
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-tags"></i> Status de Transferencias
+    </h1>
+    <div class="flex space-x-2">
+        <button onclick="openModal('createModal')" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-plus"></i> Nuevo Status
+        </button>
+        <a href="{{ url_for('transfers.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-arrow-left"></i> Transferencias
+        </a>
+    </div>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">Orden</th>
+                    <th class="px-4 py-3">Nombre</th>
+                    <th class="px-4 py-3 text-center">Color</th>
+                    <th class="px-4 py-3 text-center">Estado</th>
+                    <th class="px-4 py-3 text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in statuses %}
+                <tr class="border-b dark:border-gray-700">
+                    <td class="px-4 py-3 text-gray-600">{{ s.sort_order }}</td>
+                    <td class="px-4 py-3 font-bold text-gray-800 dark:text-white">
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-{{ s.color }}-100 text-{{ s.color }}-700">{{ s.name }}</span>
+                    </td>
+                    <td class="px-4 py-3 text-center text-gray-600">{{ s.color }}</td>
+                    <td class="px-4 py-3 text-center">
+                        {% if s.is_active %}<span class="text-green-600 font-bold">Activo</span>
+                        {% else %}<span class="text-red-600">Inactivo</span>{% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        <div class="flex justify-center space-x-2">
+                            <button onclick="editStatus({{ s.id }}, '{{ s.name }}', '{{ s.color }}', {{ 'true' if s.is_active else 'false' }})" class="text-yellow-500 hover:text-yellow-700"><i class="fa-solid fa-pen-to-square"></i></button>
+                            <form id="del-st-{{ s.id }}" action="{{ url_for('transfers.destroy_status', id=s.id) }}" method="POST" class="inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="button" onclick="confirmDelete('del-st-{{ s.id }}')" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Create Modal -->
+<div id="createModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4">
+        <div class="flex justify-between items-center p-4 border-b dark:border-gray-700">
+            <h3 class="text-lg font-bold text-gray-800 dark:text-white">Nuevo Status</h3>
+            <button onclick="closeModal('createModal')" class="text-gray-500"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form method="POST" action="{{ url_for('transfers.store_status') }}" class="p-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Nombre *</label>
+                    <input type="text" name="name" required class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Color</label>
+                    <select name="color" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm">
+                        <option value="blue">Azul</option><option value="purple">Morado</option>
+                        <option value="yellow">Amarillo</option><option value="orange">Naranja</option>
+                        <option value="green">Verde</option><option value="red">Rojo</option>
+                        <option value="gray">Gris</option>
+                    </select>
+                </div>
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" value="1" checked> Activo</label>
+            </div>
+            <div class="flex justify-end space-x-2 mt-4">
+                <button type="button" onclick="closeModal('createModal')" class="px-4 py-2 bg-gray-300 rounded-lg text-sm">Cancelar</button>
+                <button type="submit" class="px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg text-sm font-bold">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4">
+        <div class="flex justify-between items-center p-4 border-b dark:border-gray-700">
+            <h3 class="text-lg font-bold text-gray-800 dark:text-white">Editar Status</h3>
+            <button onclick="closeModal('editModal')" class="text-gray-500"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="editForm" method="POST" class="p-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="space-y-4">
+                <div><label class="block text-sm font-bold mb-1">Nombre *</label><input type="text" name="name" id="edit_name" required class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm"></div>
+                <div><label class="block text-sm font-bold mb-1">Color</label>
+                    <select name="color" id="edit_color" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm">
+                        <option value="blue">Azul</option><option value="purple">Morado</option>
+                        <option value="yellow">Amarillo</option><option value="orange">Naranja</option>
+                        <option value="green">Verde</option><option value="red">Rojo</option>
+                        <option value="gray">Gris</option>
+                    </select>
+                </div>
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" id="edit_active" value="1"> Activo</label>
+            </div>
+            <div class="flex justify-end space-x-2 mt-4">
+                <button type="button" onclick="closeModal('editModal')" class="px-4 py-2 bg-gray-300 rounded-lg text-sm">Cancelar</button>
+                <button type="submit" class="px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg text-sm font-bold">Actualizar</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function editStatus(id, name, color, active) {
+    document.getElementById('edit_name').value = name;
+    document.getElementById('edit_color').value = color;
+    document.getElementById('edit_active').checked = active;
+    document.getElementById('editForm').action = `/transfers/statuses/${id}/update`;
+    openModal('editModal');
+}
+</script>
+{% endblock %}

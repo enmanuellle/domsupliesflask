@@ -1,0 +1,57 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-users-line"></i> Detalle de Cliente
+    </h1>
+    <a href="{{ url_for('clients.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-arrow-left"></i> Volver
+    </a>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">ID</label>
+            <p class="text-gray-800 dark:text-white">{{ client.id }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Nombre</label>
+            <p class="text-gray-800 dark:text-white font-bold">{{ client.name }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Tipo</label>
+            <p class="text-gray-800 dark:text-white">
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold {% if client.type == 'empresa' %}bg-blue-100 text-blue-700{% else %}bg-green-100 text-green-700{% endif %}">
+                    {{ client.type|default('Persona')|capitalize }}
+                </span>
+            </p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">RNC/Cédula</label>
+            <p class="text-gray-800 dark:text-white">{{ client.rnc|default('—') }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Teléfono</label>
+            <p class="text-gray-800 dark:text-white">{{ client.phone|default('—') }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Email</label>
+            <p class="text-gray-800 dark:text-white">{{ client.email|default('—') }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Contacto</label>
+            <p class="text-gray-800 dark:text-white">{{ client.contact_person|default('—') }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Dirección</label>
+            <p class="text-gray-800 dark:text-white">{{ client.address|default('—') }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Fecha de Creación</label>
+            <p class="text-gray-800 dark:text-white">{{ client.created_at.strftime('%d/%m/%Y %H:%M') if client.created_at else '—' }}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

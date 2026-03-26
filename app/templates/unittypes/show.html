@@ -1,0 +1,37 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-clipboard-list"></i> Detalle de Tipo de Unidad
+    </h1>
+    <a href="{{ url_for('unit_types.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-arrow-left"></i> Volver
+    </a>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">ID</label>
+            <p class="text-gray-800 dark:text-white">{{ unit_type.id }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Nombre</label>
+            <p class="text-gray-800 dark:text-white font-bold">{{ unit_type.name }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Abreviatura</label>
+            <p class="text-gray-800 dark:text-white">{{ unit_type.abbreviation|default('—') }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Descripción</label>
+            <p class="text-gray-800 dark:text-white">{{ unit_type.description|default('Sin descripción') }}</p>
+        </div>
+        <div>
+            <label class="block text-sm font-bold text-gray-500 dark:text-gray-400">Fecha de Creación</label>
+            <p class="text-gray-800 dark:text-white">{{ unit_type.created_at.strftime('%d/%m/%Y %H:%M') if unit_type.created_at else '—' }}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

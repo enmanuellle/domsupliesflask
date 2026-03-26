@@ -1,0 +1,254 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-file-invoice"></i> Factura #{{ note.id }}
+    </h1>
+    <div class="flex space-x-2">
+        <a href="{{ url_for('note_delivery.pdf', id=note.id) }}" target="_blank" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-file-pdf"></i> PDF
+        </a>
+        <a href="{{ url_for('note_delivery.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-arrow-left"></i> Volver
+        </a>
+    </div>
+</div>
+
+<!-- Info -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-blue-500">
+        <h3 class="text-xs font-bold text-gray-500 uppercase mb-1">Cliente</h3>
+        <p class="text-gray-800 dark:text-white font-bold text-lg">{{ note.client.name if note.client else '—' }}</p>
+        <p class="text-gray-500 text-sm">{{ note.client.phone if note.client else '' }}</p>
+        {% if note.payment %}<p class="text-gray-500 text-xs mt-1">Pago: {{ note.payment }}</p>{% endif %}
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-purple-500">
+        <h3 class="text-xs font-bold text-gray-500 uppercase mb-1">Almacen</h3>
+        <p class="text-gray-800 dark:text-white font-bold">{{ note.warehouse.name if note.warehouse else '—' }}</p>
+        <p class="text-gray-500 text-sm">{{ note.created_at.strftime('%d/%m/%Y %H:%M') if note.created_at else '' }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-green-500">
+        <h3 class="text-xs font-bold text-gray-500 uppercase mb-1">Total</h3>
+        <p class="text-2xl font-bold text-green-600">${{ "%.2f"|format(subtotal) }}</p>
+        <p class="text-gray-500 text-sm">{{ details|length }} producto(s)</p>
+    </div>
+</div>
+
+<!-- Add Product -->
+{% if can('note_delivery.update') %}
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+    <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4">
+        <i class="fa-solid fa-plus-circle text-purple-500"></i> Agregar Producto
+    </h3>
+    <form method="POST" action="{{ url_for('note_delivery.store_product', id=note.id) }}" id="addProductForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="item_id" id="selected_item_id" value="">
+
+        <div class="mb-4 relative">
+            <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">
+                <i class="fa-solid fa-search"></i> Buscar Producto
+            </label>
+            <input type="text" id="product_search" autocomplete="off" placeholder="Codigo, nombre o barcode..."
+                class="w-full px-4 py-3 border-2 border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+            <div id="search_results" class="hidden absolute z-30 w-full mt-1 bg-white dark:bg-gray-800 border rounded-lg shadow-lg max-h-64 overflow-y-auto"></div>
+        </div>
+
+        <div id="selected_product" class="hidden mb-4 p-3 bg-purple-50 border border-purple-200 rounded-lg">
+            <div class="flex justify-between items-center">
+                <div><span class="font-bold text-purple-700" id="sel_name"></span> <span class="text-sm text-gray-500" id="sel_code"></span></div>
+                <div class="flex items-center gap-3 text-sm">
+                    <span class="text-green-600 font-bold"><i class="fa-solid fa-boxes-stacked"></i> Stock: <span id="sel_stock"></span></span>
+                    <button type="button" onclick="clearSelection()" class="text-red-500"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Tipo Unidad</label>
+                <select name="unit_type_id" id="unit_type_select" onchange="onUtChange()" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm">
+                    <option value="">Seleccione producto</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Cantidad *</label>
+                <input type="number" name="amount_unit" id="amount_input" required min="1" value="1" step="1" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Precio</label>
+                <input type="number" name="price" id="price_input" step="0.01" min="0" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm bg-green-50 font-bold">
+            </div>
+            <div class="flex items-end">
+                <button type="submit" id="addBtn" disabled class="w-full px-4 py-3 bg-purple-500 hover:bg-purple-600 disabled:bg-gray-400 text-white rounded-lg text-sm font-bold">
+                    <i class="fa-solid fa-plus"></i> Agregar
+                </button>
+            </div>
+        </div>
+
+        <div id="ut_info" class="hidden mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm">
+            <span class="text-blue-700"><i class="fa-solid fa-cubes"></i> <span id="ut_units"></span> und/tipo</span>
+            <span class="text-blue-700 ml-4"><i class="fa-solid fa-boxes-stacked"></i> Disponible: <strong id="ut_avail"></strong></span>
+            <span class="text-purple-700 ml-4"><i class="fa-solid fa-calculator"></i> $/Unid: <strong id="ut_ppu"></strong></span>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- Products Table -->
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">#</th>
+                    <th class="px-4 py-3">Codigo</th>
+                    <th class="px-4 py-3">Producto</th>
+                    <th class="px-4 py-3 text-center">Venta</th>
+                    <th class="px-4 py-3 text-center">Unidades</th>
+                    <th class="px-4 py-3 text-right">Precio</th>
+                    <th class="px-4 py-3 text-right">Total</th>
+                    <th class="px-4 py-3 text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in details %}
+                {% set uv = d.unit_value|default(1)|float %}
+                {% set au = d.amount_unit|default(d.amount)|float %}
+                {% set total_units = (au * uv)|int %}
+                <tr class="border-b dark:border-gray-700">
+                    <td class="px-4 py-3">{{ loop.index }}</td>
+                    <td class="px-4 py-3 text-gray-600">{{ d.item.code if d.item else '—' }}</td>
+                    <td class="px-4 py-3 font-bold text-gray-800 dark:text-white">{{ d.item.name if d.item else '—' }}</td>
+                    <td class="px-4 py-3 text-center">
+                        <span class="font-bold text-purple-600">{{ au|int }} {{ d.unit_type_name }}</span>
+                        {% if uv > 1 %}<span class="text-xs text-gray-500 block">({{ uv|int }} und c/u)</span>{% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">{{ total_units }} und</span>
+                    </td>
+                    <td class="px-4 py-3 text-right">${{ "%.2f"|format(d.price|default(0)|float) }}</td>
+                    <td class="px-4 py-3 text-right font-bold">${{ "%.2f"|format(d.total|default(0)|float) }}</td>
+                    <td class="px-4 py-3 text-center">
+                        {% if can('note_delivery.update') %}
+                        <form id="del-nd-{{ d.id }}" action="{{ url_for('note_delivery.destroy_detail', id=note.id, detail_id=d.id) }}" method="POST" class="inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="button" onclick="confirmDelete('del-nd-{{ d.id }}')" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="px-4 py-6 text-center text-gray-500">No hay productos. Use el formulario de arriba.</td></tr>
+                {% endfor %}
+            </tbody>
+            {% if details %}
+            <tfoot class="bg-gray-50 dark:bg-gray-700 font-bold">
+                <tr>
+                    <td colspan="6" class="px-4 py-3 text-right">Total:</td>
+                    <td class="px-4 py-3 text-right text-green-600">${{ "%.2f"|format(subtotal) }}</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+            {% endif %}
+        </table>
+    </div>
+</div>
+
+{% if note.observation %}
+<div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mt-4">
+    <p class="text-sm text-yellow-700"><i class="fa-solid fa-sticky-note"></i> {{ note.observation }}</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const warehouseId = {{ note.warehouse_id or 0 }};
+const searchInput = document.getElementById('product_search');
+const resultsDiv = document.getElementById('search_results');
+let searchTimeout, currentStock = 0;
+
+searchInput.addEventListener('input', function() {
+    clearTimeout(searchTimeout);
+    const q = this.value.trim();
+    if (q.length < 1) { resultsDiv.classList.add('hidden'); return; }
+    searchTimeout = setTimeout(() => {
+        const url = warehouseId
+            ? `/transfers/api/search_stock?q=${encodeURIComponent(q)}&warehouse_id=${warehouseId}`
+            : `/items/api/search?q=${encodeURIComponent(q)}`;
+        fetch(url).then(r => r.ok ? r.json() : []).then(items => {
+            if (!items.length) {
+                resultsDiv.innerHTML = '<div class="p-3 text-sm text-gray-500">Sin resultados</div>';
+            } else {
+                resultsDiv.innerHTML = items.map(i => `
+                    <div class="p-3 hover:bg-purple-50 dark:hover:bg-gray-700 cursor-pointer border-b flex justify-between"
+                         onclick="selectProduct(${i.id}, '${i.code}', '${(i.name||i.description||'').replace(/'/g,"\\'")}', ${i.stock||0}, ${i.price||0})">
+                        <div><span class="font-bold">${i.code}</span> <span class="text-gray-500 ml-2">${i.name||i.description||''}</span></div>
+                        <div class="text-xs">${i.stock ? '<span class="text-green-600 font-bold">Stock:'+parseInt(i.stock)+'</span>' : ''} <span class="text-gray-500 ml-2">$${(i.price||0).toFixed(2)}</span></div>
+                    </div>
+                `).join('');
+            }
+            resultsDiv.classList.remove('hidden');
+        });
+    }, 250);
+});
+
+document.addEventListener('click', e => {
+    if (!searchInput.contains(e.target) && !resultsDiv.contains(e.target)) resultsDiv.classList.add('hidden');
+});
+
+function selectProduct(id, code, name, stock, price) {
+    document.getElementById('selected_item_id').value = id;
+    document.getElementById('sel_name').textContent = name;
+    document.getElementById('sel_code').textContent = code;
+    document.getElementById('sel_stock').textContent = parseInt(stock);
+    document.getElementById('price_input').value = price.toFixed(2);
+    document.getElementById('selected_product').classList.remove('hidden');
+    document.getElementById('addBtn').disabled = false;
+    currentStock = stock;
+    searchInput.value = `${code} - ${name}`;
+    resultsDiv.classList.add('hidden');
+
+    fetch(`/items/${id}/unit_types`).then(r => r.ok ? r.json() : []).then(uts => {
+        const sel = document.getElementById('unit_type_select');
+        sel.innerHTML = '<option value="">Unidad individual</option>';
+        uts.forEach(ut => {
+            sel.innerHTML += `<option value="${ut.unit_type_id}" data-uv="${ut.unit_value}" data-p1="${ut.price_1}" data-ppu="${ut.price_per_unit}">${ut.unit_type_name} (${ut.unit_value} und) - $${ut.price_1.toFixed(2)}</option>`;
+        });
+        const def = uts.find(u => u.is_default);
+        if (def) { sel.value = def.unit_type_id; onUtChange(); }
+        else { document.getElementById('amount_input').max = parseInt(stock); document.getElementById('ut_info').classList.add('hidden'); }
+    });
+}
+
+function onUtChange() {
+    const opt = document.getElementById('unit_type_select').selectedOptions[0];
+    const info = document.getElementById('ut_info');
+    if (!opt || !opt.value) { info.classList.add('hidden'); document.getElementById('amount_input').max = parseInt(currentStock); return; }
+    const uv = parseFloat(opt.dataset.uv) || 1;
+    const p1 = parseFloat(opt.dataset.p1) || 0;
+    const ppu = parseFloat(opt.dataset.ppu) || 0;
+    const avail = Math.floor(currentStock / uv);
+    document.getElementById('price_input').value = p1.toFixed(2);
+    document.getElementById('ut_units').textContent = uv;
+    document.getElementById('ut_avail').textContent = avail + ' ' + opt.textContent.split('(')[0].trim();
+    document.getElementById('ut_ppu').textContent = '$' + ppu.toFixed(2);
+    document.getElementById('amount_input').max = avail;
+    info.classList.remove('hidden');
+}
+
+function clearSelection() {
+    document.getElementById('selected_item_id').value = '';
+    document.getElementById('selected_product').classList.add('hidden');
+    document.getElementById('addBtn').disabled = true;
+    document.getElementById('ut_info').classList.add('hidden');
+    document.getElementById('unit_type_select').innerHTML = '<option value="">Seleccione producto</option>';
+    currentStock = 0; searchInput.value = ''; searchInput.focus();
+}
+
+document.getElementById('addProductForm').addEventListener('submit', function(e) {
+    if (!document.getElementById('selected_item_id').value) { e.preventDefault(); alert('Seleccione un producto'); }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-box"></i> {{ item.code }} — {{ item.name }}
+    </h1>
+    <div class="flex space-x-2">
+        <a href="{{ url_for('items.edit', id=item.id) }}" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg text-sm font-bold"><i class="fa-solid fa-pen"></i> Editar</a>
+        <a href="{{ url_for('inventory.products') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold"><i class="fa-solid fa-arrow-left"></i> Volver</a>
+    </div>
+</div>
+
+<!-- Stock Summary -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-blue-500 text-center">
+        <p class="text-xs text-gray-500 uppercase">Stock Total</p>
+        <p class="text-3xl font-bold text-blue-600">{{ total_stock|int }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-green-500 text-center">
+        <p class="text-xs text-gray-500 uppercase">Costo Unitario</p>
+        <p class="text-2xl font-bold text-green-600">${{ "%.2f"|format(item.cost or 0) }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-purple-500 text-center">
+        <p class="text-xs text-gray-500 uppercase">Precio Venta</p>
+        <p class="text-2xl font-bold text-purple-600">${{ "%.2f"|format(item.price) }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-orange-500 text-center">
+        <p class="text-xs text-gray-500 uppercase">Valor en Stock</p>
+        <p class="text-2xl font-bold text-orange-600">${{ "%.2f"|format((item.cost or 0)|float * total_stock) }}</p>
+    </div>
+</div>
+
+<!-- Stock by Warehouse -->
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 mb-6">
+    <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-3"><i class="fa-solid fa-warehouse"></i> Stock por Almacen</h3>
+    <div class="flex flex-wrap gap-3">
+        {% for s in stock_summary %}
+        <div class="px-4 py-3 bg-gray-50 dark:bg-gray-700 rounded-lg text-center min-w-[120px]">
+            <p class="text-xs text-gray-500">{{ s.warehouse.name }}</p>
+            <p class="text-xl font-bold {% if s.stock > 0 %}text-green-600{% else %}text-red-600{% endif %}">{{ s.stock|int }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Movement Filters -->
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-4 p-4">
+    <form method="GET" class="flex flex-col sm:flex-row gap-3">
+        <select name="warehouse_id" class="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm">
+            <option value="">Todos los almacenes</option>
+            {% for wh in warehouses %}
+            <option value="{{ wh.id }}" {% if warehouse_id|string == wh.id|string %}selected{% endif %}>{{ wh.name }}</option>
+            {% endfor %}
+        </select>
+        <input type="date" name="date_from" value="{{ date_from }}" class="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm" title="Desde">
+        <input type="date" name="date_to" value="{{ date_to }}" class="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm" title="Hasta">
+        <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold"><i class="fa-solid fa-search"></i> Filtrar</button>
+    </form>
+</div>
+
+<!-- Movement History -->
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="p-4 border-b dark:border-gray-700">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white"><i class="fa-solid fa-clock-rotate-left"></i> Historial de Movimientos ({{ total }})</h3>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">Fecha</th>
+                    <th class="px-4 py-3">Tipo</th>
+                    <th class="px-4 py-3">Almacen</th>
+                    <th class="px-4 py-3 text-right">Cantidad</th>
+                    <th class="px-4 py-3">Lote</th>
+                    <th class="px-4 py-3">Vence</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in movements %}
+                <tr class="border-b dark:border-gray-700">
+                    <td class="px-4 py-3 text-gray-600 text-xs">{{ m.created_at.strftime('%d/%m/%Y %H:%M') if m.created_at else '—' }}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold {{ m.movement_color }}">{{ m.movement_type }}</span></td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white">{{ m.warehouse_obj.name if m.warehouse_obj else '—' }}</td>
+                    <td class="px-4 py-3 text-right font-bold {% if m.amount|float > 0 %}text-green-600{% else %}text-red-600{% endif %}">
+                        {{ '+' if m.amount|float > 0 else '' }}{{ m.amount|int }}
+                    </td>
+                    <td class="px-4 py-3 text-gray-500 text-xs">{{ m.lot_number or '—' }}</td>
+                    <td class="px-4 py-3 text-gray-500 text-xs">{{ m.expiration_date.strftime('%d/%m/%Y') if m.expiration_date else '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="px-4 py-6 text-center text-gray-500">No hay movimientos</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if total_pages > 1 %}
+    <div class="px-4 py-3 border-t flex justify-between items-center">
+        <span class="text-sm text-gray-500">Pagina {{ page }}/{{ total_pages }}</span>
+        <nav class="flex space-x-1">
+            {% if page > 1 %}<a href="?page={{ page-1 }}&warehouse_id={{ warehouse_id }}&date_from={{ date_from }}&date_to={{ date_to }}" class="px-3 py-1 rounded bg-gray-200 text-sm">Ant.</a>{% endif %}
+            {% if page < total_pages %}<a href="?page={{ page+1 }}&warehouse_id={{ warehouse_id }}&date_from={{ date_from }}&date_to={{ date_to }}" class="px-3 py-1 rounded bg-gray-200 text-sm">Sig.</a>{% endif %}
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

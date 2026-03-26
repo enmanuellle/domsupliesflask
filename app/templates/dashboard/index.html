@@ -1,0 +1,314 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-gauge"></i> Dashboard
+    </h1>
+</div>
+
+<!-- Stats Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-purple-500">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Productos</p>
+                <p class="text-2xl font-bold text-gray-800 dark:text-white">{{ stats.total_items|default(0) }}</p>
+            </div>
+            <div class="h-12 w-12 bg-purple-100 dark:bg-purple-900 rounded-full flex items-center justify-center">
+                <i class="fa-solid fa-boxes-stacked text-purple-500 text-xl"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-blue-500">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Almacenes</p>
+                <p class="text-2xl font-bold text-gray-800 dark:text-white">{{ stats.total_warehouses|default(0) }}</p>
+            </div>
+            <div class="h-12 w-12 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
+                <i class="fa-solid fa-warehouse text-blue-500 text-xl"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-green-500">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Clientes</p>
+                <p class="text-2xl font-bold text-gray-800 dark:text-white">{{ stats.total_clients|default(0) }}</p>
+            </div>
+            <div class="h-12 w-12 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
+                <i class="fa-solid fa-users text-green-500 text-xl"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-orange-500">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Proveedores</p>
+                <p class="text-2xl font-bold text-gray-800 dark:text-white">{{ stats.total_suppliers|default(0) }}</p>
+            </div>
+            <div class="h-12 w-12 bg-orange-100 dark:bg-orange-900 rounded-full flex items-center justify-center">
+                <i class="fa-solid fa-people-carry-box text-orange-500 text-xl"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <!-- Transfers Chart -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4">
+            <i class="fa-solid fa-chart-line"></i> Transferencias por Mes
+        </h3>
+        <canvas id="transfersChart" height="250"></canvas>
+    </div>
+
+    <!-- Purchases Chart -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4">
+            <i class="fa-solid fa-chart-bar"></i> Compras por Mes
+        </h3>
+        <canvas id="purchasesChart" height="250"></canvas>
+    </div>
+</div>
+
+<!-- Warehouse Widgets -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <!-- Warehouse Stock Overview -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4">
+            <i class="fa-solid fa-warehouse"></i> Stock por Almacén
+        </h3>
+        <canvas id="warehouseChart" height="250"></canvas>
+    </div>
+
+    <!-- Stock Alerts -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4">
+            <i class="fa-solid fa-triangle-exclamation text-yellow-500"></i> Alertas de Stock Bajo
+        </h3>
+        <div class="overflow-y-auto max-h-64">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-3 py-2">Producto</th>
+                        <th class="px-3 py-2">Almacén</th>
+                        <th class="px-3 py-2">Stock</th>
+                        <th class="px-3 py-2">Mínimo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alert in low_stock_alerts|default([]) %}
+                    <tr class="border-b dark:border-gray-700">
+                        <td class="px-3 py-2 text-gray-800 dark:text-white">{{ alert.item_name }}</td>
+                        <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ alert.warehouse_name }}</td>
+                        <td class="px-3 py-2">
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">{{ alert.current_stock }}</span>
+                        </td>
+                        <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ alert.min_stock }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="px-3 py-4 text-center text-gray-500">No hay alertas de stock bajo</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Expiration Alerts -->
+{% if expiry_alerts|default([])|length > 0 %}
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 mb-6">
+    <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white">
+            <i class="fa-solid fa-clock text-red-500"></i> Productos Proximos a Vencer
+            <span class="text-sm font-normal text-gray-500">({{ stats.expiring_soon }} alertas)</span>
+        </h3>
+        <a href="{{ url_for('reports.expiration') }}" class="text-sm text-purple-500 hover:text-purple-700 font-bold">Ver todo</a>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-3 py-2">Producto</th>
+                    <th class="px-3 py-2">Almacen</th>
+                    <th class="px-3 py-2">Lote</th>
+                    <th class="px-3 py-2 text-right">Stock</th>
+                    <th class="px-3 py-2 text-center">Vence</th>
+                    <th class="px-3 py-2 text-center">Dias</th>
+                    <th class="px-3 py-2 text-center">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in expiry_alerts %}
+                <tr class="border-b dark:border-gray-700">
+                    <td class="px-3 py-2 font-bold text-gray-800 dark:text-white">{{ a.item_name }}</td>
+                    <td class="px-3 py-2 text-gray-600">{{ a.warehouse_name }}</td>
+                    <td class="px-3 py-2 text-gray-500 text-xs">{{ a.lot or '—' }}</td>
+                    <td class="px-3 py-2 text-right">{{ a.stock|int }}</td>
+                    <td class="px-3 py-2 text-center text-xs">{{ a.expiration_date.strftime('%d/%m/%Y') }}</td>
+                    <td class="px-3 py-2 text-center font-bold {% if a.days < 0 %}text-red-700{% elif a.status == 'red' %}text-red-600{% elif a.status == 'yellow' %}text-yellow-600{% else %}text-green-600{% endif %}">{{ a.days }}</td>
+                    <td class="px-3 py-2 text-center">
+                        {% if a.status == 'expired' %}<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-red-200 text-red-800">VENCIDO</span>
+                        {% elif a.status == 'red' %}<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">Critico</span>
+                        {% elif a.status == 'yellow' %}<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-yellow-100 text-yellow-700">Proximo</span>
+                        {% else %}<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-700">Atencion</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- Recent Activity -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Recent Transfers -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4">
+            <i class="fa-solid fa-arrow-right-arrow-left"></i> Transferencias Recientes
+        </h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-3 py-2">#</th>
+                        <th class="px-3 py-2">Origen</th>
+                        <th class="px-3 py-2">Destino</th>
+                        <th class="px-3 py-2">Estado</th>
+                        <th class="px-3 py-2">Fecha</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transfer in recent_transfers|default([]) %}
+                    <tr class="border-b dark:border-gray-700">
+                        <td class="px-3 py-2 text-gray-800 dark:text-white">{{ transfer.id }}</td>
+                        <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ transfer.origin_warehouse }}</td>
+                        <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ transfer.destination_warehouse }}</td>
+                        <td class="px-3 py-2">
+                            {% if transfer.status == 'completed' %}
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-700">Completado</span>
+                            {% elif transfer.status == 'pending' %}
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-yellow-100 text-yellow-700">Pendiente</span>
+                            {% else %}
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-gray-100 text-gray-700">{{ transfer.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ transfer.created_at|default('')|truncate(10, True, '') }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="px-3 py-4 text-center text-gray-500">No hay transferencias recientes</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Purchases -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4">
+            <i class="fa-solid fa-cart-shopping"></i> Compras Recientes
+        </h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-3 py-2">#</th>
+                        <th class="px-3 py-2">Proveedor</th>
+                        <th class="px-3 py-2">Total</th>
+                        <th class="px-3 py-2">Fecha</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for buy in recent_buys|default([]) %}
+                    <tr class="border-b dark:border-gray-700">
+                        <td class="px-3 py-2 text-gray-800 dark:text-white">{{ buy.id }}</td>
+                        <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ buy.supplier_name }}</td>
+                        <td class="px-3 py-2 text-gray-800 dark:text-white font-bold">${{ "%.2f"|format(buy.total|default(0)) }}</td>
+                        <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ buy.created_at|default('')|truncate(10, True, '') }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="px-3 py-4 text-center text-gray-500">No hay compras recientes</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Transfers Chart
+    const transfersCtx = document.getElementById('transfersChart').getContext('2d');
+    new Chart(transfersCtx, {
+        type: 'line',
+        data: {
+            labels: {{ chart_labels|default(['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'])|tojson }},
+            datasets: [{
+                label: 'Transferencias',
+                data: {{ transfers_data|default([0,0,0,0,0,0,0,0,0,0,0,0])|tojson }},
+                borderColor: '#8b5cf6',
+                backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+
+    // Purchases Chart
+    const purchasesCtx = document.getElementById('purchasesChart').getContext('2d');
+    new Chart(purchasesCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ chart_labels|default(['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'])|tojson }},
+            datasets: [{
+                label: 'Compras',
+                data: {{ purchases_data|default([0,0,0,0,0,0,0,0,0,0,0,0])|tojson }},
+                backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+
+    // Warehouse Chart
+    const warehouseCtx = document.getElementById('warehouseChart').getContext('2d');
+    new Chart(warehouseCtx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ warehouse_labels|default([])|tojson }},
+            datasets: [{
+                data: {{ warehouse_data|default([])|tojson }},
+                backgroundColor: ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#14b8a6', '#f97316']
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+</script>
+{% endblock %}

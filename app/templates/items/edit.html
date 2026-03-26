@@ -1,0 +1,345 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-boxes-stacked"></i> Editar Producto
+    </h1>
+    <div class="flex space-x-2">
+        <a href="{{ url_for('items.show', id=item.id) }}" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-eye"></i> Ver
+        </a>
+        <a href="{{ url_for('items.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-arrow-left"></i> Volver
+        </a>
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('items.update', id=item.id) }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <!-- Basic Info -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-4">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4"><i class="fa-solid fa-info-circle"></i> Informacion Basica</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Codigo *</label>
+                <input type="text" name="code" required value="{{ item.code }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Nombre *</label>
+                <input type="text" name="name" required value="{{ item.name }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Codigo de Barras</label>
+                <input type="text" name="barcode" value="{{ item.barcode or '' }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Codigo de Barras 2</label>
+                <input type="text" name="barcode2" value="{{ item.barcode2 or '' }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Categoria</label>
+                <select name="category_id" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                    <option value="">Seleccionar</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if item.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Marca</label>
+                <select name="brand_id" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                    <option value="">Seleccionar</option>
+                    {% for brand in brands %}
+                    <option value="{{ brand.id }}" {% if item.brand_id == brand.id %}selected{% endif %}>{{ brand.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Modelo</label>
+                <select name="model_id" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                    <option value="">Seleccionar</option>
+                    {% for model in models %}
+                    <option value="{{ model.id }}" {% if item.model_id == model.id %}selected{% endif %}>{{ model.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Color</label>
+                <select name="color_id" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                    <option value="">Seleccionar</option>
+                    {% for color in colors %}
+                    <option value="{{ color.id }}" {% if item.color_id == color.id %}selected{% endif %}>{{ color.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Proveedor</label>
+                <select name="supplier_id" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+                    <option value="">Seleccionar</option>
+                    {% for sup in suppliers %}
+                    <option value="{{ sup.id }}" {% if item.supplier_id == sup.id %}selected{% endif %}>{{ sup.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Stock Minimo</label>
+                <input type="number" name="min_stock" min="0" value="{{ item.min_stock|default(0) }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Descripcion Corta</label>
+                <textarea name="description" rows="2" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">{{ item.long_description or '' }}</textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pricing -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-4">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4"><i class="fa-solid fa-ruler-combined"></i> Dimensiones y Envio</h3>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-4">
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Largo (in)</label>
+                <input type="number" name="long" id="dim_long" step="0.01" min="0" value="{{ item.long|default(0) }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm" onchange="calcShipping()">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Ancho (in)</label>
+                <input type="number" name="width" id="dim_width" step="0.01" min="0" value="{{ item.width|default(0) }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm" onchange="calcShipping()">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Alto (in)</label>
+                <input type="number" name="high" id="dim_high" step="0.01" min="0" value="{{ item.high|default(0) }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm" onchange="calcShipping()">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Volumen (ft3)</label>
+                <input type="text" id="volumen" value="" readonly class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white text-sm bg-gray-50 dark:bg-gray-600 font-bold text-blue-600">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Tarifa Envio</label>
+                <input type="number" name="shipping_rate" id="shipping_rate" step="0.01" min="0" value="{{ item.shipping_rate|default(0) }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm" onchange="calcShipping()">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Envio (calc.)</label>
+                <input type="number" name="shipping" id="shipping" step="0.01" min="0" value="{{ item.shipping|default(0) }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white text-sm bg-yellow-50 dark:bg-yellow-900/20 font-bold text-yellow-700" readonly>
+            </div>
+        </div>
+        <p class="text-xs text-gray-400 mb-6">Volumen = (Largo x Ancho x Alto) / 1728. Envio = Volumen x Tarifa. Si no hay dimensiones, puede ingresar el envio manualmente.</p>
+
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4"><i class="fa-solid fa-dollar-sign"></i> Costos y Precios</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Costo</label>
+                <input type="number" name="cost" id="cost" step="0.01" min="0" value="{{ item.cost|default(0) }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm" onchange="calcPrices()">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">% A (Precio 1)</label>
+                <input type="number" name="percentage_a" id="pctA" step="0.0001" min="0" max="1" value="{{ item.percentage_a|default(0) }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm" onchange="calcPrices()">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Precio 1</label>
+                <input type="number" name="price_1" id="price1" step="0.01" min="0" value="{{ item.price_1|default(0) }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white text-sm bg-green-50 dark:bg-green-900/20 font-bold text-green-700" readonly>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">% B (Precio 2)</label>
+                <input type="number" name="percentage_b" id="pctB" step="0.0001" min="0" max="1" value="{{ item.percentage_b|default(0) }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm" onchange="calcPrices()">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Precio 2</label>
+                <input type="number" name="price_2" id="price2" step="0.01" min="0" value="{{ item.price_2|default(0) }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white text-sm bg-green-50 dark:bg-green-900/20" readonly>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">% C (Precio 3)</label>
+                <input type="number" name="percentage_c" id="pctC" step="0.0001" min="0" max="1" value="{{ item.percentage_c|default(0) }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm" onchange="calcPrices()">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Precio 3</label>
+                <input type="number" name="price_3" id="price3" step="0.01" min="0" value="{{ item.price_3|default(0) }}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white text-sm bg-green-50 dark:bg-green-900/20" readonly>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unit Types -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-4">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4">
+            <i class="fa-solid fa-boxes-stacked"></i> Tipos de Unidad
+            <span class="text-sm font-normal text-gray-500">(Bulto, Paquete, etc. con cantidades y precios por producto)</span>
+        </h3>
+
+        <!-- Existing unit types table -->
+        <div class="overflow-x-auto mb-4">
+            <table class="w-full text-sm text-left" id="ut_table">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-3 py-2">Tipo</th>
+                        <th class="px-3 py-2">Unidades</th>
+                        <th class="px-3 py-2">Costo</th>
+                        <th class="px-3 py-2">% A</th>
+                        <th class="px-3 py-2">Precio</th>
+                        <th class="px-3 py-2">$/Unid</th>
+                        <th class="px-3 py-2">Envio</th>
+                        <th class="px-3 py-2">Default</th>
+                        <th class="px-3 py-2"></th>
+                    </tr>
+                </thead>
+                <tbody id="ut_body">
+                    {% for iut, ut in item_unit_types|default([]) %}
+                    <tr class="border-b dark:border-gray-700 ut-row" data-idx="{{ loop.index0 }}">
+                        <td class="px-2 py-2">
+                            <input type="hidden" name="ut_ids" value="{{ iut.id }}">
+                            <select name="ut_unit_type_ids" class="w-full px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600">
+                                {% for utype in unit_types %}
+                                <option value="{{ utype.id }}" {% if utype.id == iut.unit_type_id %}selected{% endif %}>{{ utype.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td class="px-2 py-2">
+                            <input type="number" name="ut_unit_values" value="{{ iut.unit_value|default(1) }}" min="1" step="1" class="w-20 px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600 ut-uv" onchange="calcUtRow(this)">
+                        </td>
+                        <td class="px-2 py-2">
+                            <input type="number" name="ut_costs" value="{{ iut.cost|default(0) }}" step="0.01" min="0" class="w-24 px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600 ut-cost" onchange="calcUtRow(this)">
+                        </td>
+                        <td class="px-2 py-2">
+                            <input type="number" name="ut_pct_a" value="{{ iut.percentage_a|default(0) }}" step="0.0001" min="0" max="1" class="w-20 px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600 ut-pct" onchange="calcUtRow(this)">
+                        </td>
+                        <td class="px-2 py-2">
+                            <input type="number" name="ut_prices_1" value="{{ iut.price_1|default(0) }}" step="0.01" min="0" class="w-24 px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600 bg-green-50 dark:bg-green-900/20 ut-price" readonly>
+                        </td>
+                        <td class="px-2 py-2">
+                            <span class="text-xs font-bold text-purple-600 ut-ppu">${{ "%.2f"|format((iut.price_1 or 0)|float / ([iut.unit_value|float, 1]|max)) }}</span>
+                        </td>
+                        <td class="px-2 py-2">
+                            <input type="number" name="ut_shippings" value="{{ iut.shipping|default(0) }}" step="0.01" min="0" class="w-20 px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600 ut-ship" onchange="calcUtRow(this)">
+                        </td>
+                        <td class="px-2 py-2 text-center">
+                            <input type="checkbox" name="ut_defaults" value="{{ loop.index0 }}" {% if iut.is_default %}checked{% endif %} class="ut-def">
+                        </td>
+                        <td class="px-2 py-2">
+                            <button type="button" onclick="removeUtRow(this)" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <button type="button" onclick="addUtRow()" class="text-sm text-purple-500 hover:text-purple-700 font-bold">
+            <i class="fa-solid fa-plus"></i> Agregar Tipo de Unidad
+        </button>
+        <p class="text-xs text-gray-400 mt-1">Unidades = cuantos items individuales tiene este tipo (ej: Bulto=20). Precio = (Costo / %A) + Envio. $/Unid = Precio / Unidades.</p>
+    </div>
+
+    <!-- Images -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-4">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4"><i class="fa-solid fa-images"></i> Imagenes</h3>
+        {% set existing_images = item.images|list %}
+        {% if existing_images %}
+        <div class="flex flex-wrap gap-3 mb-4">
+            {% for img in existing_images %}
+            <div class="relative group">
+                <img src="{{ url_for('static', filename='uploads/imgitems/' + img.file_name) }}" class="w-24 h-24 object-cover rounded-lg border" alt="img"
+                     onerror="this.parentElement.innerHTML='<div class=\'w-24 h-24 rounded-lg border bg-gray-100 flex items-center justify-center text-gray-400 text-xs\'>Sin archivo</div>'">
+                <form method="POST" action="{{ url_for('items.destroy_image', image_id=img.id) }}" class="absolute top-1 right-1">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="bg-red-500 text-white rounded-full w-6 h-6 text-xs opacity-0 group-hover:opacity-100 transition">&times;</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        <p class="text-xs text-gray-500 mb-2">{{ existing_images|length }} imagen(es) registrada(s)</p>
+        {% else %}
+        <p class="text-sm text-gray-500 mb-2">No hay imagenes</p>
+        {% endif %}
+        <input type="file" name="images" accept="image/*" multiple class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white text-sm">
+    </div>
+
+    <!-- Submit -->
+    <div class="flex justify-end space-x-2">
+        <a href="{{ url_for('items.index') }}" class="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg text-sm">Cancelar</a>
+        <button type="submit" class="px-6 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg text-sm font-bold">
+            <i class="fa-solid fa-save"></i> Actualizar Producto
+        </button>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function calcShipping() {
+    const l = parseFloat(document.getElementById('dim_long').value) || 0;
+    const w = parseFloat(document.getElementById('dim_width').value) || 0;
+    const h = parseFloat(document.getElementById('dim_high').value) || 0;
+    const rate = parseFloat(document.getElementById('shipping_rate').value) || 0;
+
+    let vol = 0;
+    if (l > 0 && w > 0 && h > 0) {
+        vol = (l * w * h) / 1728; // cubic inches to cubic feet
+    }
+    document.getElementById('volumen').value = vol > 0 ? vol.toFixed(4) : '0';
+
+    if (vol > 0 && rate > 0) {
+        const ship = vol * rate;
+        document.getElementById('shipping').value = ship.toFixed(2);
+        document.getElementById('shipping').readOnly = true;
+    } else {
+        // Allow manual input if no dimensions
+        document.getElementById('shipping').readOnly = false;
+    }
+    calcPrices();
+}
+
+function calcPrices() {
+    const cost = parseFloat(document.getElementById('cost').value) || 0;
+    const shipping = parseFloat(document.getElementById('shipping').value) || 0;
+    const pctA = parseFloat(document.getElementById('pctA').value) || 0;
+    const pctB = parseFloat(document.getElementById('pctB').value) || 0;
+    const pctC = parseFloat(document.getElementById('pctC').value) || 0;
+    // price = (cost + shipping) / percentage
+    const base = cost + shipping;
+    document.getElementById('price1').value = pctA > 0 ? (base / pctA).toFixed(2) : '0.00';
+    document.getElementById('price2').value = pctB > 0 ? (base / pctB).toFixed(2) : '0.00';
+    document.getElementById('price3').value = pctC > 0 ? (base / pctC).toFixed(2) : '0.00';
+}
+
+// Calculate on page load
+calcShipping();
+
+// Unit Type rows
+let utIdx = {{ item_unit_types|default([])|length }};
+const utOptions = `{% for utype in unit_types %}<option value="{{ utype.id }}">{{ utype.name }}</option>{% endfor %}`;
+
+function addUtRow() {
+    const tbody = document.getElementById('ut_body');
+    const html = `<tr class="border-b dark:border-gray-700 ut-row" data-idx="${utIdx}">
+        <td class="px-2 py-2"><input type="hidden" name="ut_ids" value=""><select name="ut_unit_type_ids" class="w-full px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600">${utOptions}</select></td>
+        <td class="px-2 py-2"><input type="number" name="ut_unit_values" value="1" min="1" step="1" class="w-20 px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600 ut-uv" onchange="calcUtRow(this)"></td>
+        <td class="px-2 py-2"><input type="number" name="ut_costs" value="0" step="0.01" min="0" class="w-24 px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600 ut-cost" onchange="calcUtRow(this)"></td>
+        <td class="px-2 py-2"><input type="number" name="ut_pct_a" value="0" step="0.0001" min="0" max="1" class="w-20 px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600 ut-pct" onchange="calcUtRow(this)"></td>
+        <td class="px-2 py-2"><input type="number" name="ut_prices_1" value="0" step="0.01" class="w-24 px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600 bg-green-50 dark:bg-green-900/20 ut-price" readonly></td>
+        <td class="px-2 py-2"><span class="text-xs font-bold text-purple-600 ut-ppu">$0.00</span></td>
+        <td class="px-2 py-2"><input type="number" name="ut_shippings" value="0" step="0.01" min="0" class="w-20 px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600 ut-ship" onchange="calcUtRow(this)"></td>
+        <td class="px-2 py-2 text-center"><input type="checkbox" name="ut_defaults" value="${utIdx}" class="ut-def"></td>
+        <td class="px-2 py-2"><button type="button" onclick="removeUtRow(this)" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button></td>
+    </tr>`;
+    tbody.insertAdjacentHTML('beforeend', html);
+    utIdx++;
+}
+
+function removeUtRow(btn) {
+    btn.closest('tr').remove();
+}
+
+function calcUtRow(el) {
+    const row = el.closest('tr');
+    const cost = parseFloat(row.querySelector('.ut-cost').value) || 0;
+    const pct = parseFloat(row.querySelector('.ut-pct').value) || 0;
+    const ship = parseFloat(row.querySelector('.ut-ship').value) || 0;
+    const uv = parseFloat(row.querySelector('.ut-uv').value) || 1;
+    const priceField = row.querySelector('.ut-price');
+    const ppuField = row.querySelector('.ut-ppu');
+
+    const price = pct > 0 ? (cost + ship) / pct : 0;
+    priceField.value = price.toFixed(2);
+    ppuField.textContent = '$' + (uv > 0 ? (price / uv).toFixed(2) : '0.00');
+}
+</script>
+{% endblock %}

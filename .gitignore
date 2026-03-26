@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+ENV/
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Flask / env
+.env
+.env.*
+!.env.example
+instance/
+*.db
+*.sqlite3
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Uploads locales (opcional: quitar si quieres versionar uploads vacíos)
+app/static/uploads/*
+!app/static/uploads/.gitkeep
+
+# Logs
+*.log

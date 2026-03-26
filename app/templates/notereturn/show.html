@@ -1,0 +1,53 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-arrow-rotate-left"></i> Nota de Devolución #{{ note.return_number|default(note.id) }}
+    </h1>
+    <a href="{{ url_for('note_return.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-arrow-left"></i> Volver
+    </a>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <h3 class="text-sm font-bold text-gray-500 dark:text-gray-400 mb-2">Información</h3>
+        <div class="space-y-3">
+            <div><label class="text-xs text-gray-500">N. Devolución</label><p class="text-gray-800 dark:text-white font-bold">{{ note.return_number|default('—') }}</p></div>
+            <div><label class="text-xs text-gray-500">Factura Referencia</label><p class="text-gray-800 dark:text-white">{{ note.invoice.invoice_number if note.invoice else '—' }}</p></div>
+            <div><label class="text-xs text-gray-500">Cliente</label><p class="text-gray-800 dark:text-white">{{ note.client.name if note.client else '—' }}</p></div>
+            <div><label class="text-xs text-gray-500">Fecha</label><p class="text-gray-800 dark:text-white">{{ note.created_at.strftime('%d/%m/%Y %H:%M') if note.created_at else '—' }}</p></div>
+            <div><label class="text-xs text-gray-500">Total</label><p class="text-gray-800 dark:text-white text-lg font-bold">${{ "%.2f"|format(note.total|default(0)) }}</p></div>
+        </div>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <h3 class="text-sm font-bold text-gray-500 dark:text-gray-400 mb-2">Motivo de Devolución</h3>
+        <p class="text-gray-800 dark:text-white">{{ note.reason|default('Sin motivo especificado') }}</p>
+    </div>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="p-4 border-b dark:border-gray-700"><h3 class="text-lg font-bold text-gray-800 dark:text-white">Productos Devueltos</h3></div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr><th class="px-4 py-3">#</th><th class="px-4 py-3">Producto</th><th class="px-4 py-3">Cantidad</th><th class="px-4 py-3">Precio Unit.</th><th class="px-4 py-3">Subtotal</th></tr>
+            </thead>
+            <tbody>
+                {% for detail in note.details %}
+                <tr class="border-b dark:border-gray-700">
+                    <td class="px-4 py-3">{{ loop.index }}</td>
+                    <td class="px-4 py-3 text-gray-800 dark:text-white font-bold">{{ detail.item.name if detail.item else '—' }}</td>
+                    <td class="px-4 py-3">{{ detail.quantity }}</td>
+                    <td class="px-4 py-3">${{ "%.2f"|format(detail.unit_price|default(0)) }}</td>
+                    <td class="px-4 py-3 font-bold">${{ "%.2f"|format(detail.subtotal|default(0)) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="px-4 py-6 text-center text-gray-500">No hay productos</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

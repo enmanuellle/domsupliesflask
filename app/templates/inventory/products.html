@@ -1,0 +1,77 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-boxes-stacked"></i> Inventario por Producto
+    </h1>
+    <a href="{{ url_for('inventory.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold"><i class="fa-solid fa-arrow-left"></i> Resumen</a>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-4 p-4">
+    <form method="GET" class="flex flex-col sm:flex-row gap-3">
+        <input type="text" name="search" value="{{ search }}" placeholder="Buscar por codigo o nombre..."
+            class="flex-1 px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm">
+        <select name="category_id" class="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm">
+            <option value="">Todas las categorias</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if category_id|string == cat.id|string %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="warehouse_id" class="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm">
+            <option value="">Todos los almacenes</option>
+            {% for wh in warehouses %}
+            <option value="{{ wh.id }}" {% if warehouse_id|string == wh.id|string %}selected{% endif %}>{{ wh.name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold"><i class="fa-solid fa-search"></i></button>
+    </form>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <div class="p-4 border-b dark:border-gray-700 flex justify-between">
+        <span class="text-sm text-gray-500">{{ total }} producto(s) con stock</span>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">Codigo</th>
+                    <th class="px-4 py-3">Producto</th>
+                    <th class="px-4 py-3">Categoria</th>
+                    <th class="px-4 py-3 text-right">Stock</th>
+                    <th class="px-4 py-3 text-right">Costo</th>
+                    <th class="px-4 py-3 text-right">Valor</th>
+                    <th class="px-4 py-3 text-center">Movimientos</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+                    <td class="px-4 py-3 text-gray-600">{{ p.item.code }}</td>
+                    <td class="px-4 py-3 font-bold text-gray-800 dark:text-white">{{ p.item.name }}</td>
+                    <td class="px-4 py-3 text-gray-500">{{ p.item.category.name if p.item.category else '—' }}</td>
+                    <td class="px-4 py-3 text-right font-bold">{{ p.stock|int }}</td>
+                    <td class="px-4 py-3 text-right text-gray-600">${{ "%.2f"|format(p.item.cost or 0) }}</td>
+                    <td class="px-4 py-3 text-right font-bold text-green-700">${{ "%.2f"|format(p.value) }}</td>
+                    <td class="px-4 py-3 text-center">
+                        <a href="{{ url_for('inventory.product_detail', item_id=p.item.id) }}" class="text-blue-500 hover:text-blue-700 font-bold"><i class="fa-solid fa-arrow-right"></i> Ver</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="px-4 py-6 text-center text-gray-500">No hay productos con stock</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if total_pages > 1 %}
+    <div class="px-4 py-3 border-t flex justify-between items-center">
+        <span class="text-sm text-gray-500">Pagina {{ page }}/{{ total_pages }}</span>
+        <nav class="flex space-x-1">
+            {% if page > 1 %}<a href="?page={{ page-1 }}&search={{ search }}&category_id={{ category_id }}&warehouse_id={{ warehouse_id }}" class="px-3 py-1 rounded bg-gray-200 text-sm">Ant.</a>{% endif %}
+            {% if page < total_pages %}<a href="?page={{ page+1 }}&search={{ search }}&category_id={{ category_id }}&warehouse_id={{ warehouse_id }}" class="px-3 py-1 rounded bg-gray-200 text-sm">Sig.</a>{% endif %}
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

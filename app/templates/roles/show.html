@@ -1,0 +1,87 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white titulo-encabezado">
+        <i class="fa-solid fa-unlock-keyhole"></i> Rol: {{ role.name }}
+    </h1>
+    <a href="{{ url_for('roles.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
+        <i class="fa-solid fa-arrow-left"></i> Volver
+    </a>
+</div>
+
+<!-- Info -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-purple-500">
+        <p class="text-xs text-gray-500 uppercase">Nombre del Rol</p>
+        <p class="text-xl font-bold text-gray-800 dark:text-white">{{ role.name }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-blue-500">
+        <p class="text-xs text-gray-500 uppercase">Modulos Asignados</p>
+        <p class="text-xl font-bold text-blue-600">{{ role_perm_ids|length }} de {{ modules|length }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 border-l-4 border-green-500">
+        <p class="text-xs text-gray-500 uppercase">Usuarios con este Rol</p>
+        <p class="text-xl font-bold text-green-600">{{ user_count }}</p>
+    </div>
+</div>
+
+<!-- Permissions Form -->
+{% if can('roles.update') %}
+<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+    <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold text-gray-800 dark:text-white">
+            <i class="fa-solid fa-shield-halved"></i> Acceso a Modulos
+        </h3>
+        <div class="flex gap-2">
+            <button type="button" onclick="toggleAll(true)" class="text-xs text-blue-500 hover:text-blue-700 font-bold">Seleccionar todo</button>
+            <span class="text-gray-300">|</span>
+            <button type="button" onclick="toggleAll(false)" class="text-xs text-red-500 hover:text-red-700 font-bold">Quitar todo</button>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('roles.update', id=role.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="name" value="{{ role.name }}">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 mb-6">
+            {% for mod in modules %}
+            {% set checked = mod.id in role_perm_ids %}
+            <label class="flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition
+                {% if checked %}border-purple-400 bg-purple-50 dark:bg-purple-900/20{% else %}border-gray-200 dark:border-gray-700 hover:border-gray-300{% endif %}"
+                onclick="this.classList.toggle('border-purple-400'); this.classList.toggle('bg-purple-50'); this.classList.toggle('border-gray-200');">
+                <input type="checkbox" name="permissions" value="{{ mod.id }}" class="perm-cb rounded"
+                    {% if checked %}checked{% endif %}>
+                <i class="fa-solid {{ mod.icon }} text-gray-500 w-5 text-center"></i>
+                <span class="text-sm font-bold text-gray-800 dark:text-white">{{ mod.label }}</span>
+            </label>
+            {% endfor %}
+        </div>
+
+        <div class="flex justify-end">
+            <button type="submit" class="px-6 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg text-sm font-bold">
+                <i class="fa-solid fa-save"></i> Guardar Permisos
+            </button>
+        </div>
+    </form>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleAll(checked) {
+    document.querySelectorAll('.perm-cb').forEach(cb => {
+        cb.checked = checked;
+        const label = cb.closest('label');
+        if (checked) {
+            label.classList.add('border-purple-400', 'bg-purple-50');
+            label.classList.remove('border-gray-200');
+        } else {
+            label.classList.remove('border-purple-400', 'bg-purple-50');
+            label.classList.add('border-gray-200');
+        }
+    });
+}
+</script>
+{% endblock %}
